@@ -304,7 +304,18 @@ Sedai-managed VictoriaMetrics scrapes node exporter and KSM, so enabling it forc
 {{- if and (eq $kind "Window") .Values.sedaiIntegrationSettings.rbacReadOnly -}}
 {{- fail "sedaiSmartScheduler.compactor.kind=Window needs write access and can't be used with sedaiIntegrationSettings.rbacReadOnly=true" -}}
 {{- end -}}
-{{- if eq $kind "Window" -}}true{{- end -}}
+{{- if eq $kind "Window" -}}
+{{- /* Without the chart's Role the agent can't create window Jobs. */ -}}
+{{- if not .Values.sedaiSmartScheduler.rbac.create -}}
+{{- fail "sedaiSmartScheduler.compactor.kind=Window needs sedaiSmartScheduler.rbac.create=true: without the chart's Role the agent can't start window Jobs" -}}
+{{- end -}}
+{{- /* Window pods take the compactor lease, which the descheduler refuses without an interval. */ -}}
+{{- $interval := .Values.sedaiSmartScheduler.compactor.reconcileInterval | default "" | toString -}}
+{{- if or (not $interval) (regexMatch "^(0+(ms|s|m|h)?)+$" $interval) -}}
+{{- fail "sedaiSmartScheduler.compactor.kind=Window needs a non-zero sedaiSmartScheduler.compactor.reconcileInterval: window pods take the compactor lease, which the descheduler refuses without an interval" -}}
+{{- end -}}
+true
+{{- end -}}
 {{- end -}}
 
 {{/*

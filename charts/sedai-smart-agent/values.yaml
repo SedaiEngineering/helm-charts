@@ -272,7 +272,8 @@ sedaiSmartScheduler:
   compactor:
     enabled: false
     kind: Deployment                # Deployment (long-running) | Window (suspended CronJob template; smart-agent runs one-off window Jobs from it)
-                                    # Window is refused with sedaiIntegrationSettings.rbacReadOnly=true. The agent may delete only the Job
+                                    # Window is refused with sedaiIntegrationSettings.rbacReadOnly=true, rbac.create=false or a zero
+                                    # reconcileInterval. The agent may delete only the Job
                                     # "<workload.smartCompactor.name>-window", so don't override the window Job name in Sedai settings.
     replicas: 1
     reconcileInterval: 4h           # How often the descheduler runs an eviction cycle
@@ -290,7 +291,7 @@ sedaiSmartScheduler:
       runAsUser: 1000
     # Used only when kind: Window.
     window:
-      backoffLimit: 3               # Restarts plus pod replacements per window before it ends as failed
+      backoffLimit: 3               # Ends the window at this many restarts in the running pod, or one failed pod more; counted separately
       ttlSecondsAfterFinished: 60
       terminationGracePeriodSeconds: 10
       activeDeadlineSeconds: 3600   # Placeholder; smart-agent overwrites it per window

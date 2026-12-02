@@ -124,8 +124,13 @@ spec:
                     app: sedai-smart-scheduler
                 topologyKey: kubernetes.io/hostname
       {{- end }}
-      {{- with .Values.sedaiSmartScheduler.tolerations }}
+      {{- if or .Values.globalTolerations .Values.sedaiSmartScheduler.tolerations }}
       tolerations:
+        {{- with .Values.globalTolerations }}
         {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- with .Values.sedaiSmartScheduler.tolerations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
       {{- end }}
 {{- end }}

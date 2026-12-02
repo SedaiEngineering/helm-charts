@@ -210,6 +210,34 @@ Override, else lookup. May be empty if the cluster's minor is unsupported.
 {{- end -}}
 
 {{/*
+Compactor pod placement: sedaiSmartScheduler.compactor.{nodeSelector,tolerations,affinity}, each
+falling back to the scheduler's when empty so both land on the same nodes by default. Only the
+scheduler's nodeAffinity is borrowed: its pod (anti-)affinity targets scheduler pods.
+*/}}
+{{- define "smart-scheduler.compactorPlacement" -}}
+{{- $s := .Values.sedaiSmartScheduler -}}
+{{- $c := $s.compactor -}}
+{{- with $c.nodeSelector | default $s.nodeSelector }}
+nodeSelector:
+  {{- toYaml . | nindent 2 }}
+{{- end }}
+{{- with $c.tolerations | default $s.tolerations }}
+tolerations:
+  {{- toYaml . | nindent 2 }}
+{{- end }}
+{{- $affinity := $c.affinity -}}
+{{- if not $affinity -}}
+{{- with dig "nodeAffinity" nil ($s.affinity | default dict) -}}
+{{- $affinity = dict "nodeAffinity" . -}}
+{{- end -}}
+{{- end -}}
+{{- with $affinity }}
+affinity:
+  {{- toYaml . | nindent 2 }}
+{{- end }}
+{{- end -}}
+
+{{/*
 "true" if scheduler is compatible and (compactor is disabled or also compatible) — skips both if either fails.
 */}}
 {{/* /readyz (cache sync aware) exists from kube-scheduler 1.31; older images only serve /healthz. */}}

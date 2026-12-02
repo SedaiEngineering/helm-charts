@@ -294,6 +294,11 @@ sedaiSmartScheduler:
     verbosity: 3                    # klog verbosity: 0=silent, 3=normal, 4=debug
     priorityClassName: "system-cluster-critical"  # Priority class for the compactor pod
     disruptionProtection: true      # Same as sedaiSmartScheduler.disruptionProtection, for the compactor pod(s)
+    # Pod placement for the compactor. Each falls back to the scheduler's (sedaiSmartScheduler.nodeSelector,
+    # tolerations, and the nodeAffinity part of affinity) when left empty.
+    nodeSelector: {}
+    tolerations: []
+    affinity: {}
     leaderElection:
       enabled: false                # Deployment mode only; Window mode always takes the lease, so two compactors never run at once
       leaseName: sedai-smart-compactor

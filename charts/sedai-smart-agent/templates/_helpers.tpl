@@ -213,6 +213,7 @@ Override, else lookup. May be empty if the cluster's minor is unsupported.
 Compactor pod placement: sedaiSmartScheduler.compactor.{nodeSelector,tolerations,affinity}, each
 falling back to the scheduler's when empty so both land on the same nodes by default. Only the
 scheduler's nodeAffinity is borrowed: its pod (anti-)affinity targets scheduler pods.
+globalTolerations are always added in front of the compactor's (or inherited) tolerations.
 */}}
 {{- define "smart-scheduler.compactorPlacement" -}}
 {{- $s := .Values.sedaiSmartScheduler -}}
@@ -221,7 +222,7 @@ scheduler's nodeAffinity is borrowed: its pod (anti-)affinity targets scheduler 
 nodeSelector:
   {{- toYaml . | nindent 2 }}
 {{- end }}
-{{- with $c.tolerations | default $s.tolerations }}
+{{- with concat (.Values.globalTolerations | default list) ($c.tolerations | default $s.tolerations | default list) }}
 tolerations:
   {{- toYaml . | nindent 2 }}
 {{- end }}

@@ -609,8 +609,7 @@ resources:
     memory:
       requests: "1024Mi"
       limits: "1024Mi"
-    storage: "2Gi"                      # Persistent volume storage for SQLite database
-      
+
   sedaiPodInterceptorDB:
     # Per shared-db-ha/postgres-devops-requirements.md: do NOT ship quarter-core limits —
     # admission-burst p95 collapses under CPU throttling at 250m. Requests small, limit a full core.

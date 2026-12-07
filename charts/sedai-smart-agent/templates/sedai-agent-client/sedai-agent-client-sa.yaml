@@ -1,4 +1,4 @@
-{{- if .Values.sedaiAgentClient.enabled }}
+{{- if eq (include "agent-client.enabled" .) "true" }}
 
 ---
 apiVersion: v1

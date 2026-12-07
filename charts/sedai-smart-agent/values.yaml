@@ -283,6 +283,7 @@ sedaiSmartScheduler:
     disruptionProtection: true      # Same as sedaiSmartScheduler.disruptionProtection, for the compactor pod(s)
     # Pod placement for the compactor. Each falls back to the scheduler's (sedaiSmartScheduler.nodeSelector,
     # tolerations, and the nodeAffinity part of affinity) when left empty.
+    # globalTolerations are always added on top of the compactor's tolerations.
     nodeSelector: {}
     tolerations: []
     affinity: {}

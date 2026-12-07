@@ -142,7 +142,7 @@ spec:
         {{- end }}
       {{- end }}
       {{- end }}
-      {{- $tolerations := .Values.sedaiSmartScheduler.tolerations | default list }}
+      {{- $tolerations := concat (.Values.globalTolerations | default list) (.Values.sedaiSmartScheduler.tolerations | default list) }}
       {{- $tolerated := list }}
       {{- range $tolerations }}
       {{- if has (.effect | default "") (list "" "NoExecute") }}

@@ -261,22 +261,8 @@ Single flag every sedai-smart-scheduler/* template gates on: enabled AND version
 {{- end -}}
 
 {{/*
-The smart scheduler needs the pod interceptor, so installing it forces the interceptor on (SED-24384).
-*/}}
-{{- define "pod-interceptor.enabled" -}}
-{{- if or .Values.sedaiPodInterceptor.enabled (eq (include "smart-scheduler.installOk" .) "true") -}}true{{- end -}}
-{{- end -}}
-
-{{/*
-Spark optimization's vmalert reads from and writes to Sedai-managed VictoriaMetrics, so Spark forces it on.
-*/}}
-{{- define "victoria-metrics.enabled" -}}
-{{- if or .Values.sedaiVictoriaMetrics.enabled .Values.kubeflowSparkOptimization.enabled -}}true{{- end -}}
-{{- end -}}
-
-{{/*
 VerticalPodAutoscaler for the VictoriaMetrics StatefulSet: rendered when the StatefulSet is
-(VM or Grafana Alloy enabled), sedaiVictoriaMetrics.vpa.enabled is true, and the VPA CRD is
+(VM, Spark or Grafana Alloy enabled), sedaiVictoriaMetrics.vpa.enabled is true, and the VPA CRD is
 installed. Without a cluster (`helm template`), pass
 --api-versions autoscaling.k8s.io/v1/VerticalPodAutoscaler to render it.
 */}}
@@ -314,7 +300,7 @@ VPA updateMode for VictoriaMetrics: sedaiVictoriaMetrics.vpa.updateMode if set, 
 {{- end -}}
 
 {{/*
-VerticalPodAutoscaler for the KSM Deployment: rendered when KSM is deployed (KSM or Grafana Alloy enabled),
+VerticalPodAutoscaler for the KSM Deployment: rendered when KSM is deployed (KSM, VM or Grafana Alloy enabled),
 sedaiKSM.vpa.enabled is true, and the VPA CRD is installed. Without a cluster (`helm template`), pass
 --api-versions autoscaling.k8s.io/v1/VerticalPodAutoscaler to render it.
 */}}
@@ -329,6 +315,20 @@ VPA updateMode for KSM: sedaiKSM.vpa.updateMode if set, else sedai-smart-agent.v
 */}}
 {{- define "ksm.vpaUpdateMode" -}}
 {{- dig "vpa" "updateMode" "" (.Values.sedaiKSM | default dict) | default (include "sedai-smart-agent.vpaDefaultUpdateMode" .) -}}
+{{- end -}}
+
+{{/*
+The smart scheduler needs the pod interceptor, so installing it forces the interceptor on (SED-24384).
+*/}}
+{{- define "pod-interceptor.enabled" -}}
+{{- if or .Values.sedaiPodInterceptor.enabled (eq (include "smart-scheduler.installOk" .) "true") -}}true{{- end -}}
+{{- end -}}
+
+{{/*
+Spark optimization's vmalert reads from and writes to Sedai-managed VictoriaMetrics, so Spark forces it on.
+*/}}
+{{- define "victoria-metrics.enabled" -}}
+{{- if or .Values.sedaiVictoriaMetrics.enabled .Values.kubeflowSparkOptimization.enabled -}}true{{- end -}}
 {{- end -}}
 
 {{/*

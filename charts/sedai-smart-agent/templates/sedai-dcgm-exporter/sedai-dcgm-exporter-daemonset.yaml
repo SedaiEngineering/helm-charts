@@ -60,9 +60,14 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       {{- end }}
-      {{- with .Values.sedaiDcgmExporter.tolerations }}
+      {{- if or .Values.globalTolerations .Values.sedaiDcgmExporter.tolerations }}
       tolerations:
+        {{- with .Values.globalTolerations }}
         {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- with .Values.sedaiDcgmExporter.tolerations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
       {{- end }}
       volumes:
       - name: "pod-gpu-resources"

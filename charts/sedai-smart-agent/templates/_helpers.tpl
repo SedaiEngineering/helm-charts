@@ -341,3 +341,24 @@ Sedai-managed VictoriaMetrics scrapes node exporter and KSM, so enabling it forc
 {{- define "ksm.enabled" -}}
 {{- if or .Values.sedaiKSM.enabled (eq (include "victoria-metrics.enabled" .) "true") -}}true{{- end -}}
 {{- end -}}
+
+{{/*
+Agent Client: the agent-v3 server URL it connects to. sedaiAgentClient.agentClient.baseAgentUrl when set,
+else <sedaiIntegrationSettings.sedaiBaseUrl>/agent (the tenant's platform gateway). Empty when neither is set.
+*/}}
+{{- define "agent-client.baseAgentUrl" -}}
+{{- $url := dig "agentClient" "baseAgentUrl" "" (.Values.sedaiAgentClient | default dict) -}}
+{{- if and (not $url) .Values.sedaiIntegrationSettings.sedaiBaseUrl -}}
+{{- $url = printf "%s/agent" (.Values.sedaiIntegrationSettings.sedaiBaseUrl | trimSuffix "/") -}}
+{{- end -}}
+{{- $url -}}
+{{- end -}}
+
+{{/*
+"true" when the Agent Client is enabled and has a URL to connect to. With neither baseAgentUrl nor
+sedaiBaseUrl set (for example enroll disabled and the agent Secret managed outside the chart), the Agent
+Client is skipped instead of failing the whole release.
+*/}}
+{{- define "agent-client.enabled" -}}
+{{- if and .Values.sedaiAgentClient.enabled (include "agent-client.baseAgentUrl" .) -}}true{{- end -}}
+{{- end -}}

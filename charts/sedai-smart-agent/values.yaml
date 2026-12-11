@@ -201,7 +201,7 @@ sedaiPodInterceptor:
       fsGroup: 999
 
 sedaiAgentClient:
-  enabled: false                    # Enables the Sedai Agent Client + Metrics Gateway two-container deployment (agent-v3 data path)
+  enabled: false                   # Enables the Sedai Agent Client + Metrics Gateway two-container deployment (agent-v3 data path). Skipped when neither sedaiIntegrationSettings.sedaiBaseUrl nor agentClient.baseAgentUrl is set
   nodeSelector: {}                  # Node selector for the Agent Client pod (both containers)
   tolerations: []                   # Tolerations for the Agent Client pod
   priorityClassName: ""             # Priority class name for the Agent Client pod

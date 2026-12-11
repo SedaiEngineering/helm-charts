@@ -1,4 +1,4 @@
-{{- if .Values.sedaiAgentClient.enabled }}
+{{- if eq (include "agent-client.enabled" .) "true" }}
 {{/*
 Two-container pod: sedai-agent-client (the agent-v3 tunnel client) + sedai-metrics-gateway (a loopback-only
 sidecar the client forwards metric queries to). Modeled after templates/sedai-sync's single-component
@@ -11,14 +11,11 @@ at <sedaiBaseUrl>/agent (the gateway proxies AGENT_ENDPOINT there the same way i
 pricing microservice - see sedai-saas-deployment/helm/sedai/templates/sedai-gateway-deployment.yaml and
 that tenant's hostName in its values file, e.g. test.sedai.cloud -> https://test.sedai.cloud/agent, which
 matches sedai-agent-v3/set_dev_env.sh's BASE_AGENT_URL example). sedaiIntegrationSettings.sedaiBaseUrl is
-that same per-tenant platform URL already required by this chart, so default to it and only fall back to
-an explicit override for a topology where the agent server isn't behind that gateway.
+that same per-tenant platform URL the enroll hooks use, so default to it and only fall back to an explicit
+override for a topology where the agent server isn't behind that gateway. With neither set, the Agent
+Client is skipped (agent-client.enabled in _helpers.tpl) rather than failing the release.
 */}}
-{{- $baseAgentUrl := .Values.sedaiAgentClient.agentClient.baseAgentUrl }}
-{{- if not $baseAgentUrl }}
-{{- $sedaiBaseUrl := required "sedaiIntegrationSettings.sedaiBaseUrl is required to derive BASE_AGENT_URL - set it (e.g. \"https://app.sedai.io\") or set sedaiAgentClient.agentClient.baseAgentUrl directly" .Values.sedaiIntegrationSettings.sedaiBaseUrl }}
-{{- $baseAgentUrl = printf "%s/agent" ($sedaiBaseUrl | trimSuffix "/") }}
-{{- end }}
+{{- $baseAgentUrl := include "agent-client.baseAgentUrl" . }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -29,11 +26,11 @@ metadata:
     {{- with .Values.globalLabels }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
+    app: "{{ .Values.workload.agentClient.name }}"
   {{- with .Values.globalAnnotations }}
   annotations:
     {{- toYaml . | nindent 4 }}
   {{- end }}
-    app: "{{ .Values.workload.agentClient.name }}"
 spec:
   replicas: {{ .Values.workload.agentClient.replicaCount }}
   revisionHistoryLimit: {{ .Values.workload.agentClient.revisionHistoryLimit }}

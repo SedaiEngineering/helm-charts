@@ -92,6 +92,10 @@ spec:
                   name: {{ .Values.workload.smartAgent.secret }}
                   key: AGENT_ACCOUNTID
                   optional: true
+          {{- with .Values.resources.logForwarder }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           securityContext:
             {{- toYaml .Values.sedaiSmartScheduler.securityContext | nindent 12 }}
           volumeMounts:

@@ -84,6 +84,10 @@ spec:
           envFrom:
             - secretRef:
                 name: "{{ .Values.workload.smartAgentEnroll.name }}-correct-cluster-name-secret"
+          {{- with .Values.resources.smartAgentEnroll }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           securityContext:
             runAsNonRoot: true
             {{- with .Values.globalSmartAgentSecurityContext }}

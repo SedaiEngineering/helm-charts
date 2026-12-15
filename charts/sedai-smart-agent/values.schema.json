@@ -99,6 +99,16 @@
           "default": false
         }
       }
+    },
+    "gkeAutopilot": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Set true on a GKE Autopilot cluster. The chart then fails at render time if a component that needs host access is enabled",
+          "default": false
+        }
+      }
     }
   }
 }

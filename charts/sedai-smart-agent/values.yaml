@@ -56,6 +56,16 @@ globalSmartAgentSecurityContext:
 #   clusterDomain: "cluster.local"   -> sedai-kube-spec-controller-svc.<namespace>.svc.cluster.local
 clusterDomain: ""
 
+# gkeAutopilot: set enabled to true when the cluster is a GKE Autopilot cluster (see examples/gke-autopilot.yaml).
+# GKE Autopilot rejects pods that use host namespaces (hostNetwork, hostPID), hostPath volumes outside /var/log,
+# hostPort, privileged containers or added Linux capabilities. When enabled is true:
+#   - the chart fails at render time, with a message that names the setting, if a component that needs such
+#     access is enabled: sedaiBeyla, sedaiDcgmExporter, sedaiGrafanaAlloy, sedaiNodeExporter,
+#     sedaiPodInterceptor.isHostAddress, or a persistentVolume.volumeSource of type hostPath;
+#   - sedaiVictoriaMetrics does not deploy Node Exporter (it still deploys Kube State Metrics).
+gkeAutopilot:
+  enabled: false
+
 # -------------------------------------------------------------------
 # Sedai Component Toggles
 # -------------------------------------------------------------------
@@ -654,6 +664,28 @@ resources:
     limits:
       cpu: "1"
       memory: 1Gi
+
+  # Small helper containers. They have requests only (no limits) by default. A container without requests gets
+  # larger platform defaults on GKE Autopilot. Add a `limits` block to set limits, or set a key to null to render
+  # the container without a resources block.
+
+  # All jobs that run the enroll image: enroll, duplicate-check, post-upgrade, cleanup, deregister, correct-cluster-name.
+  smartAgentEnroll:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+
+  # Prometheus config reloader sidecar (image.reload) of Sedai-managed Prometheus.
+  reload:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+
+  # Log forwarder sidecar (image.logForwarder) of the smart scheduler and the compactor.
+  logForwarder:
+    requests:
+      cpu: 50m
+      memory: 64Mi
 
 # -------------------------------------------------------------------
 # Smart Agent Configurations

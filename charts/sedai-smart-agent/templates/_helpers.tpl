@@ -325,10 +325,57 @@ Spark optimization's vmalert reads from and writes to Sedai-managed VictoriaMetr
 {{- end -}}
 
 {{/*
+"true" when the values say that the cluster is GKE Autopilot (gkeAutopilot.enabled).
+*/}}
+{{- define "sedai-smart-agent.gkeAutopilot" -}}
+{{- if dig "enabled" false (.Values.gkeAutopilot | default dict) -}}true{{- end -}}
+{{- end -}}
+
+{{/*
 Sedai-managed VictoriaMetrics scrapes node exporter and KSM, so enabling it forces both on.
+On GKE Autopilot it does not force node exporter on: Autopilot rejects the node exporter pods
+(hostNetwork, hostPID, hostPath).
 */}}
 {{- define "node-exporter.enabled" -}}
-{{- if or .Values.sedaiNodeExporter.enabled (eq (include "victoria-metrics.enabled" .) "true") -}}true{{- end -}}
+{{- $forcedByVm := and (eq (include "victoria-metrics.enabled" .) "true") (ne (include "sedai-smart-agent.gkeAutopilot" .) "true") -}}
+{{- if or .Values.sedaiNodeExporter.enabled $forcedByVm -}}true{{- end -}}
+{{- end -}}
+
+{{/*
+GKE Autopilot validation: fails the render when gkeAutopilot.enabled is true and a setting is on that makes
+the chart render host access that Autopilot rejects. Called from templates/validate-gke-autopilot.yaml.
+Keep this list in step with the templates: add an entry when a template gets hostNetwork, hostPID, hostIPC,
+hostPort, a hostPath volume, a privileged container or added capabilities.
+*/}}
+{{- define "sedai-smart-agent.validateGkeAutopilot" -}}
+{{- if eq (include "sedai-smart-agent.gkeAutopilot" .) "true" -}}
+{{- $errors := list -}}
+{{- if .Values.sedaiBeyla.enabled -}}
+{{- $errors = append $errors "sedaiBeyla.enabled=true: Beyla uses hostNetwork, hostPID and a privileged container" -}}
+{{- end -}}
+{{- if .Values.sedaiDcgmExporter.enabled -}}
+{{- $errors = append $errors "sedaiDcgmExporter.enabled=true: DCGM exporter uses a privileged container, the SYS_ADMIN capability and a hostPath volume (/var/lib/kubelet/pod-resources)" -}}
+{{- end -}}
+{{- if .Values.sedaiGrafanaAlloy.enabled -}}
+{{- $errors = append $errors "sedaiGrafanaAlloy.enabled=true: Grafana Alloy uses hostPID and a privileged container" -}}
+{{- end -}}
+{{- if .Values.sedaiNodeExporter.enabled -}}
+{{- $errors = append $errors "sedaiNodeExporter.enabled=true: Node Exporter uses hostNetwork, hostPID and hostPath volumes (/proc, /sys, /)" -}}
+{{- end -}}
+{{- if .Values.sedaiPodInterceptor.isHostAddress -}}
+{{- $errors = append $errors "sedaiPodInterceptor.isHostAddress=true: the pod interceptor then uses hostNetwork" -}}
+{{- end -}}
+{{- $pvs := dict "sedaiPrometheus.persistentVolume" .Values.sedaiPrometheus.persistentVolume "sedaiVictoriaMetrics.persistentVolume" .Values.sedaiVictoriaMetrics.persistentVolume "sedaiPodInterceptor.db.persistentVolume" .Values.sedaiPodInterceptor.db.persistentVolume -}}
+{{- range $key := keys $pvs | sortAlpha -}}
+{{- $pv := get $pvs $key | default dict -}}
+{{- if and (dig "enabled" false $pv) (hasKey (dig "volumeSource" dict $pv | default dict) "hostPath") -}}
+{{- $errors = append $errors (printf "%s.volumeSource.hostPath: a hostPath volume needs node access" $key) -}}
+{{- end -}}
+{{- end -}}
+{{- if $errors -}}
+{{- fail (printf "\n\ngkeAutopilot.enabled=true, but these settings need host access that GKE Autopilot rejects:\n  - %s\nSet them to false (or remove them), or set gkeAutopilot.enabled=false if this is not an Autopilot cluster.\n" (join "\n  - " $errors)) -}}
+{{- end -}}
+{{- end -}}
 {{- end -}}
 
 {{- define "ksm.enabled" -}}

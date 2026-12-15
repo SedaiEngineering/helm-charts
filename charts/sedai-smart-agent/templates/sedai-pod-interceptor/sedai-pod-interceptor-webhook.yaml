@@ -14,7 +14,7 @@
 {{- $tlsCrt = $cert.Cert | b64enc }}
 {{- $tlsKey = $cert.Key | b64enc }}
 {{- end }}
-{{- $excludedNamespaces := concat (list .Release.Namespace "istio-system" "karpenter" "sedai" "kube-system" "sedai-karpenter-installer") (.Values.sedaiPodInterceptor.excludedNamespaces | default list) | uniq }}
+{{- $excludedNamespaces := concat (list .Release.Namespace "istio-system" "karpenter" "sedai" "kube-system" "gmp-public" "sedai-karpenter-installer") (.Values.sedaiPodInterceptor.excludedNamespaces | default list) | uniq }}
 apiVersion: v1
 kind: Secret
 metadata:

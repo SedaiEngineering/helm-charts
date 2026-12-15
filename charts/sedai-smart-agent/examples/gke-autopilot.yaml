@@ -1,0 +1,32 @@
+# GKE Autopilot Profile
+# Use this on a GKE Autopilot cluster, together with your own values file:
+#
+#   helm upgrade --install sedai-smart-agent . -n sedai-smart-agent --create-namespace \
+#     -f values-override-clustername.yaml -f examples/gke-autopilot.yaml
+#
+# This file has no cluster name, URL or token. Put those in your own values file
+# (see ONBOARDING.md, "Sample values-override.yaml - GKE Cluster ...").
+#
+# GKE Autopilot rejects pods that use host namespaces (hostNetwork, hostPID), hostPath volumes
+# outside /var/log, hostPort, privileged containers or added Linux capabilities.
+
+# Makes the chart fail at render time, with a message that names the setting, if a component
+# that needs such access is enabled. Also stops sedaiVictoriaMetrics from deploying Node Exporter.
+gkeAutopilot:
+  enabled: true
+
+sedaiIntegrationSettings:
+  clusterProvider: "GCP"
+
+# Not available on GKE Autopilot. Keep these set to false.
+sedaiBeyla:
+  enabled: false          # hostNetwork, hostPID, privileged container
+sedaiDcgmExporter:
+  enabled: false          # privileged container, SYS_ADMIN capability, hostPath /var/lib/kubelet/pod-resources
+sedaiGrafanaAlloy:
+  enabled: false          # hostPID, privileged container
+sedaiNodeExporter:
+  enabled: false          # hostNetwork, hostPID, hostPath /proc, /sys and /
+
+sedaiPodInterceptor:
+  isHostAddress: false    # true puts the pod interceptor on hostNetwork

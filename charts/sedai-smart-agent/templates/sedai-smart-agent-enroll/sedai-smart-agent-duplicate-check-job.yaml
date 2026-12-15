@@ -86,6 +86,10 @@ spec:
           envFrom:
             - secretRef:
                 name: "{{ .Values.workload.smartAgentEnroll.name }}-duplicate-check-secret"
+          {{- with .Values.resources.smartAgentEnroll }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           securityContext:
             runAsNonRoot: true
             {{- with .Values.globalSmartAgentSecurityContext }}

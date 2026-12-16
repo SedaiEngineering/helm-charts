@@ -19,6 +19,12 @@ This directory contains example configurations for common deployment scenarios.
 | [gcp-monitoring-service-account-secret.yaml](gcp-monitoring-service-account-secret.yaml) | GCP monitoring with service account key via secret | Production GCP deployments |
 | [gcp-monitoring-service-account-values.yaml](gcp-monitoring-service-account-values.yaml) | GCP monitoring with service account key in values | Development/testing (not recommended for production) |
 
+## GKE Autopilot Profile
+
+| Example | Description | Use Case |
+|---------|-------------|----------|
+| [gke-autopilot.yaml](gke-autopilot.yaml) | Profile that keeps off the components GKE Autopilot rejects. Add it after your own values file | GKE Autopilot clusters |
+
 ## Other Examples
 
 | Example | Description | Use Case |

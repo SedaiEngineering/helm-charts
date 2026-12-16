@@ -366,6 +366,31 @@ resources:
     storage: "100Gi"
 ```
 
+Helper containers take requests only by default. Add a `limits` block if you need limits:
+
+```yaml
+resources:
+  smartAgentEnroll:        # enroll, duplicate-check, post-upgrade, cleanup, deregister and correct-cluster-name jobs
+    requests:
+      cpu: 50m
+      memory: 256Mi
+  reload:                  # config reloader sidecar of Sedai-managed Prometheus
+    requests:
+      cpu: 50m
+      memory: 64Mi
+  logForwarder:            # log forwarder sidecar of the smart scheduler and the compactor
+    requests:
+      cpu: 50m
+      memory: 64Mi
+```
+
+### GKE Autopilot
+
+Install with the profile [`examples/gke-autopilot.yaml`](examples/gke-autopilot.yaml) after your own values file. It sets
+`gkeAutopilot.enabled: true` and keeps off the components that GKE Autopilot rejects (Beyla, DCGM Exporter,
+Grafana Alloy, Node Exporter). With `gkeAutopilot.enabled: true` the chart fails at render time if one of them is
+enabled. See [ONBOARDING.md](ONBOARDING.md), "Additional settings to avoid disruption", for the full list and the reasons.
+
 ### Node Placement
 
 Control where components are scheduled:

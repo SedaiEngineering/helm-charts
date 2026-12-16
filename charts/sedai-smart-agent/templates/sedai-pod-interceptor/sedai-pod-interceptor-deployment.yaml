@@ -105,6 +105,11 @@ spec:
             secretKeyRef:
               name: "{{ .Values.workload.kubeSpecController.name }}-db"
               key: dbname
+        # Explicit requests: GKE Autopilot sets its own defaults on a container that has none.
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
         securityContext:
           {{- with .Values.sedaiPodInterceptor.securityContext }}
           # The postgres image defaults to uid 0 (root), and the main

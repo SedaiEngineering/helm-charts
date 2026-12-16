@@ -157,6 +157,11 @@ spec:
         volumeMounts:
         - name: pgdata
           mountPath: /var/lib/postgresql/data
+        # Explicit requests: GKE Autopilot sets its own defaults on a container that has none.
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:

@@ -1,0 +1,179 @@
+# Publishes a sedai-smart-agent chart for every tested alpha image build; Catalyst BDD on qasb02 installs the newest.
+# - The alpha branch is regenerated from dev on every run: nothing merges from it and nobody edits it.
+# - repository_dispatch runs only from the default branch, so this file lives on main.
+name: Release Charts (Alpha)
+
+on:
+  repository_dispatch:
+    types: [alpha-image-built]
+  workflow_dispatch:
+    inputs:
+      component:
+        description: 'Image to move; none = re-sync alpha with dev'
+        type: choice
+        options: [none, smart-agent, spec-controller]
+        default: none
+      sha:
+        description: 'Image tag (40-char git SHA) for the component'
+        required: false
+
+concurrency:
+  group: chart-alpha
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    name: Sedai Chart Release (Alpha)
+    runs-on: sedai-arc-helm-charts
+    env:
+      CHART_DIR: charts/sedai-smart-agent
+      COMPONENT: ${{ github.event.client_payload.component || inputs.component }}
+      IMAGE_SHA: ${{ github.event.client_payload.sha || inputs.sha }}
+      AGENT_REPO: ${{ vars.ALPHA_SMART_AGENT_REPOSITORY }}
+      SPEC_REPO: ${{ vars.ALPHA_SPEC_CONTROLLER_REPOSITORY }}
+      CHART_BASE: ${{ vars.ALPHA_CHART_BASE }}
+    steps:
+      - name: Validate payload
+        run: |
+          case "$COMPONENT" in
+            smart-agent|spec-controller)
+              [[ "$IMAGE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha must be a 40-char git SHA, got '$IMAGE_SHA'"; exit 1; } ;;
+            none) ;;
+            *) echo "::error::unknown component '$COMPONENT'"; exit 1 ;;
+          esac
+
+      - name: Bot token
+        id: app
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ vars.CHART_BOT_APP_ID }}
+          private-key: ${{ secrets.CHART_BOT_PRIVATE_KEY }}
+          repositories: helm-charts
+
+      # The App token is the only identity the alpha ruleset lets force-push.
+      - uses: actions/checkout@v5
+        with:
+          ref: dev
+          fetch-depth: 0
+          token: ${{ steps.app.outputs.token }}
+
+      - name: Install yq
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/bin"
+          mkdir -p "$bin"
+          echo "$bin" >> "$GITHUB_PATH"
+          case "$(uname -m)" in
+            x86_64) arch=amd64 ;;
+            aarch64|arm64) arch=arm64 ;;
+            *) echo "::error::unsupported architecture $(uname -m)"; exit 1 ;;
+          esac
+          curl -fsSL -o "$bin/yq" "https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_${arch}"
+          chmod +x "$bin/yq"
+
+      - name: Configure Git
+        run: |
+          git config user.name "sedai-chart-bot"
+          git config user.email "sedai-chart-bot@users.noreply.github.com"
+
+      - name: Resolve image SHAs
+        run: |
+          set -euo pipefail
+          prev() { git show origin/alpha:$CHART_DIR/Chart.yaml 2>/dev/null | yq ".annotations.\"sedai.io/$1-sha\" // \"\"" || true; }
+          AGENT_SHA=$(prev smart-agent); SPEC_SHA=$(prev spec-controller)
+          [ "$COMPONENT" = smart-agent ] && AGENT_SHA=$IMAGE_SHA
+          [ "$COMPONENT" = spec-controller ] && SPEC_SHA=$IMAGE_SHA
+          if [ -n "$AGENT_SHA" ] && [ -z "$AGENT_REPO" ]; then echo "::error::Set the ALPHA_SMART_AGENT_REPOSITORY variable"; exit 1; fi
+          if [ -n "$SPEC_SHA" ] && [ -z "$SPEC_REPO" ]; then echo "::error::Set the ALPHA_SPEC_CONTROLLER_REPOSITORY variable"; exit 1; fi
+          echo "AGENT_SHA=$AGENT_SHA" >> "$GITHUB_ENV"
+          echo "SPEC_SHA=$SPEC_SHA" >> "$GITHUB_ENV"
+
+      # SHA tags are immutable, so the agent pulls IfNotPresent (the dev chart needs Always on a reused beta tag).
+      - name: Point the chart at the alpha images
+        run: |
+          set -euo pipefail
+          V=$CHART_DIR/values.yaml
+          if [ -n "$AGENT_SHA" ]; then
+            yq -i ".image.smartAgent.repository = \"$AGENT_REPO\" | .image.smartAgent.imageTag = \"$AGENT_SHA\" | .image.smartAgent.imagePullPolicy = \"IfNotPresent\"" $V
+          else
+            echo "::warning::No smart-agent alpha SHA yet; keeping the dev chart's image"
+          fi
+          if [ -n "$SPEC_SHA" ]; then
+            yq -i ".image.sedaiPodInterceptor.repository = \"$SPEC_REPO\" | .image.sedaiPodInterceptor.imageTag = \"$SPEC_SHA\"" $V
+          else
+            echo "::warning::No spec-controller alpha SHA yet; keeping the dev chart's image"
+          fi
+
+      # Next minor of dev, so 2.x-alpha sorts above the current 2.(x-1)-beta line and never collides with it.
+      - name: Version the chart
+        run: |
+          set -euo pipefail
+          C=$CHART_DIR/Chart.yaml
+          CORE=$(yq '.version' $C); CORE=${CORE%%-*}
+          BASE="$CHART_BASE"
+          [ -z "$BASE" ] && BASE="$(echo $CORE | cut -d. -f1).$(( $(echo $CORE | cut -d. -f2) + 1 )).0"
+          VERSION="$BASE-alpha.$GITHUB_RUN_NUMBER"
+          yq -i ".version = \"$VERSION\" | .appVersion = \"$VERSION\"" $C
+          yq -i ".annotations.\"sedai.io/smart-agent-sha\" = \"$AGENT_SHA\" | .annotations.\"sedai.io/spec-controller-sha\" = \"$SPEC_SHA\" | .annotations.\"sedai.io/dev-commit\" = \"$(git rev-parse HEAD)\"" $C
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Commit and force-push alpha
+        run: |
+          set -euo pipefail
+          git checkout -B alpha
+          git commit -am "Alpha chart $VERSION: smart agent ${AGENT_SHA:0:12}, spec controller ${SPEC_SHA:0:12}"
+          git push --force origin alpha
+
+      # Release priority main > edge > dev > alpha: GitHub concurrency keeps one pending run and cancels the rest,
+      # so the releases cannot share a group; alpha instead waits for the others to finish.
+      - name: Wait for higher-priority chart releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AHEAD: chart-release.yaml chart-release-edge.yaml chart-release-dev.yaml
+        run: |
+          active() {
+            for wf in $AHEAD; do
+              for s in queued in_progress waiting pending; do
+                curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
+                  "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/$wf/runs?status=$s&per_page=1" \
+                  | grep -o '"total_count": *[0-9]*' | grep -o '[0-9]*$'
+              done
+            done | awk '{ n += $1 } END { print n + 0 }'
+          }
+          for i in $(seq 1 60); do
+            [ "$(active)" = 0 ] && exit 0
+            echo "A higher-priority chart release is running; waiting ($i/60)"
+            sleep 30
+          done
+          echo "::warning::Higher-priority chart releases still running after 30 minutes; releasing anyway"
+
+      - name: Run chart-releaser
+        id: release
+        continue-on-error: true
+        uses: helm/chart-releaser-action@v1.7.0
+        with:
+          mark_as_latest: false
+        env:
+          CR_TOKEN: ${{ steps.app.outputs.token }}
+
+      # Another release can push gh-pages between our fetch and push; the GitHub release already exists by then.
+      - name: Retry chart-releaser after an index push race
+        if: steps.release.outcome == 'failure'
+        uses: helm/chart-releaser-action@v1.7.0
+        with:
+          mark_as_latest: false
+          skip_existing: true
+        env:
+          CR_TOKEN: ${{ steps.app.outputs.token }}
+
+      - name: Wait for the Pages index
+        run: |
+          for i in $(seq 1 40); do
+            curl -fsS https://sedaiengineering.github.io/helm-charts/index.yaml | grep -q "version: $VERSION\$" && exit 0
+            sleep 15
+          done
+          echo "::error::$VERSION not in the Pages index after 10 minutes"; exit 1

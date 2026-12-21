@@ -32,9 +32,44 @@ jobs:
           fi
           echo "Version: $VERSION"
 
+      # Release priority main > edge > dev > alpha: GitHub concurrency keeps one pending run and cancels the rest,
+      # so the releases cannot share a group; edge instead waits for main to finish.
+      - name: Wait for higher-priority chart releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AHEAD: chart-release.yaml
+        run: |
+          active() {
+            for wf in $AHEAD; do
+              for s in queued in_progress waiting pending; do
+                curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
+                  "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/$wf/runs?status=$s&per_page=1" \
+                  | grep -o '"total_count": *[0-9]*' | grep -o '[0-9]*$'
+              done
+            done | awk '{ n += $1 } END { print n + 0 }'
+          }
+          for i in $(seq 1 60); do
+            [ "$(active)" = 0 ] && exit 0
+            echo "A higher-priority chart release is running; waiting ($i/60)"
+            sleep 30
+          done
+          echo "::warning::Higher-priority chart releases still running after 30 minutes; releasing anyway"
+
       - name: Run chart-releaser
+        id: release
+        continue-on-error: true
         uses: helm/chart-releaser-action@v1.7.0
         with:
           mark_as_latest: false
+        env:
+          CR_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
+
+      # Another release can push gh-pages between our fetch and push; the GitHub release already exists by then.
+      - name: Retry chart-releaser after an index push race
+        if: steps.release.outcome == 'failure'
+        uses: helm/chart-releaser-action@v1.7.0
+        with:
+          mark_as_latest: false
+          skip_existing: true
         env:
           CR_TOKEN: "${{ secrets.GITHUB_TOKEN }}"

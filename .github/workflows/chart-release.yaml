@@ -23,8 +23,20 @@ jobs:
           git config user.name "$GITHUB_ACTOR"
           git config user.email "$GITHUB_ACTOR@users.noreply.github.com"
 
+      # Highest release priority (main > edge > dev > alpha): never waits, only retries a lost index push.
       - name: Run chart-releaser
+        id: release
+        continue-on-error: true
         uses: helm/chart-releaser-action@v1.7.0
+        env:
+          CR_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
+
+      # Another release can push gh-pages between our fetch and push; the GitHub release already exists by then.
+      - name: Retry chart-releaser after an index push race
+        if: steps.release.outcome == 'failure'
+        uses: helm/chart-releaser-action@v1.7.0
+        with:
+          skip_existing: true
         env:
           CR_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
 

@@ -98,6 +98,10 @@ spec:
                   name: {{ .Values.workload.smartAgent.secret }}
                   key: AGENT_ACCOUNTID
                   optional: true
+          {{- with .Values.resources.logForwarder }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           securityContext:
             {{- toYaml .Values.sedaiSmartScheduler.securityContext | nindent 12 }}
           volumeMounts:
@@ -142,7 +146,7 @@ spec:
         {{- end }}
       {{- end }}
       {{- end }}
-      {{- $tolerations := .Values.sedaiSmartScheduler.tolerations | default list }}
+      {{- $tolerations := concat (.Values.globalTolerations | default list) (.Values.sedaiSmartScheduler.tolerations | default list) }}
       {{- $tolerated := list }}
       {{- range $tolerations }}
       {{- if has (.effect | default "") (list "" "NoExecute") }}

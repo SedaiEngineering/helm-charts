@@ -213,6 +213,7 @@ Override, else lookup. May be empty if the cluster's minor is unsupported.
 Compactor pod placement: sedaiSmartScheduler.compactor.{nodeSelector,tolerations,affinity}, each
 falling back to the scheduler's when empty so both land on the same nodes by default. Only the
 scheduler's nodeAffinity is borrowed: its pod (anti-)affinity targets scheduler pods.
+globalTolerations are always added in front of the compactor's (or inherited) tolerations.
 */}}
 {{- define "smart-scheduler.compactorPlacement" -}}
 {{- $s := .Values.sedaiSmartScheduler -}}
@@ -221,7 +222,7 @@ scheduler's nodeAffinity is borrowed: its pod (anti-)affinity targets scheduler 
 nodeSelector:
   {{- toYaml . | nindent 2 }}
 {{- end }}
-{{- with $c.tolerations | default $s.tolerations }}
+{{- with concat (.Values.globalTolerations | default list) ($c.tolerations | default $s.tolerations | default list) }}
 tolerations:
   {{- toYaml . | nindent 2 }}
 {{- end }}
@@ -260,22 +261,8 @@ Single flag every sedai-smart-scheduler/* template gates on: enabled AND version
 {{- end -}}
 
 {{/*
-The smart scheduler needs the pod interceptor, so installing it forces the interceptor on (SED-24384).
-*/}}
-{{- define "pod-interceptor.enabled" -}}
-{{- if or .Values.sedaiPodInterceptor.enabled (eq (include "smart-scheduler.installOk" .) "true") -}}true{{- end -}}
-{{- end -}}
-
-{{/*
-Spark optimization's vmalert reads from and writes to Sedai-managed VictoriaMetrics, so Spark forces it on.
-*/}}
-{{- define "victoria-metrics.enabled" -}}
-{{- if or .Values.sedaiVictoriaMetrics.enabled .Values.kubeflowSparkOptimization.enabled -}}true{{- end -}}
-{{- end -}}
-
-{{/*
 VerticalPodAutoscaler for the VictoriaMetrics StatefulSet: rendered when the StatefulSet is
-(VM or Grafana Alloy enabled), sedaiVictoriaMetrics.vpa.enabled is true, and the VPA CRD is
+(VM, Spark or Grafana Alloy enabled), sedaiVictoriaMetrics.vpa.enabled is true, and the VPA CRD is
 installed. Without a cluster (`helm template`), pass
 --api-versions autoscaling.k8s.io/v1/VerticalPodAutoscaler to render it.
 */}}
@@ -313,7 +300,7 @@ VPA updateMode for VictoriaMetrics: sedaiVictoriaMetrics.vpa.updateMode if set, 
 {{- end -}}
 
 {{/*
-VerticalPodAutoscaler for the KSM Deployment: rendered when KSM is deployed (KSM or Grafana Alloy enabled),
+VerticalPodAutoscaler for the KSM Deployment: rendered when KSM is deployed (KSM, VM or Grafana Alloy enabled),
 sedaiKSM.vpa.enabled is true, and the VPA CRD is installed. Without a cluster (`helm template`), pass
 --api-versions autoscaling.k8s.io/v1/VerticalPodAutoscaler to render it.
 */}}
@@ -331,10 +318,71 @@ VPA updateMode for KSM: sedaiKSM.vpa.updateMode if set, else sedai-smart-agent.v
 {{- end -}}
 
 {{/*
+The smart scheduler needs the pod interceptor, so installing it forces the interceptor on (SED-24384).
+*/}}
+{{- define "pod-interceptor.enabled" -}}
+{{- if or .Values.sedaiPodInterceptor.enabled (eq (include "smart-scheduler.installOk" .) "true") -}}true{{- end -}}
+{{- end -}}
+
+{{/*
+Spark optimization's vmalert reads from and writes to Sedai-managed VictoriaMetrics, so Spark forces it on.
+*/}}
+{{- define "victoria-metrics.enabled" -}}
+{{- if or .Values.sedaiVictoriaMetrics.enabled .Values.kubeflowSparkOptimization.enabled -}}true{{- end -}}
+{{- end -}}
+
+{{/*
+"true" when the values say that the cluster is GKE Autopilot (gkeAutopilot.enabled).
+*/}}
+{{- define "sedai-smart-agent.gkeAutopilot" -}}
+{{- if dig "enabled" false (.Values.gkeAutopilot | default dict) -}}true{{- end -}}
+{{- end -}}
+
+{{/*
 Sedai-managed VictoriaMetrics scrapes node exporter and KSM, so enabling it forces both on.
+On GKE Autopilot it does not force node exporter on: Autopilot rejects the node exporter pods
+(hostNetwork, hostPID, hostPath).
 */}}
 {{- define "node-exporter.enabled" -}}
-{{- if or .Values.sedaiNodeExporter.enabled (eq (include "victoria-metrics.enabled" .) "true") -}}true{{- end -}}
+{{- $forcedByVm := and (eq (include "victoria-metrics.enabled" .) "true") (ne (include "sedai-smart-agent.gkeAutopilot" .) "true") -}}
+{{- if or .Values.sedaiNodeExporter.enabled $forcedByVm -}}true{{- end -}}
+{{- end -}}
+
+{{/*
+GKE Autopilot validation: fails the render when gkeAutopilot.enabled is true and a setting is on that makes
+the chart render host access that Autopilot rejects. Called from templates/validate-gke-autopilot.yaml.
+Keep this list in step with the templates: add an entry when a template gets hostNetwork, hostPID, hostIPC,
+hostPort, a hostPath volume, a privileged container or added capabilities.
+*/}}
+{{- define "sedai-smart-agent.validateGkeAutopilot" -}}
+{{- if eq (include "sedai-smart-agent.gkeAutopilot" .) "true" -}}
+{{- $errors := list -}}
+{{- if .Values.sedaiBeyla.enabled -}}
+{{- $errors = append $errors "sedaiBeyla.enabled=true: Beyla uses hostNetwork, hostPID and a privileged container" -}}
+{{- end -}}
+{{- if .Values.sedaiDcgmExporter.enabled -}}
+{{- $errors = append $errors "sedaiDcgmExporter.enabled=true: DCGM exporter uses a privileged container, the SYS_ADMIN capability and a hostPath volume (/var/lib/kubelet/pod-resources)" -}}
+{{- end -}}
+{{- if .Values.sedaiGrafanaAlloy.enabled -}}
+{{- $errors = append $errors "sedaiGrafanaAlloy.enabled=true: Grafana Alloy uses hostPID and a privileged container" -}}
+{{- end -}}
+{{- if .Values.sedaiNodeExporter.enabled -}}
+{{- $errors = append $errors "sedaiNodeExporter.enabled=true: Node Exporter uses hostNetwork, hostPID and hostPath volumes (/proc, /sys, /)" -}}
+{{- end -}}
+{{- if .Values.sedaiPodInterceptor.isHostAddress -}}
+{{- $errors = append $errors "sedaiPodInterceptor.isHostAddress=true: the pod interceptor then uses hostNetwork" -}}
+{{- end -}}
+{{- $pvs := dict "sedaiPrometheus.persistentVolume" .Values.sedaiPrometheus.persistentVolume "sedaiVictoriaMetrics.persistentVolume" .Values.sedaiVictoriaMetrics.persistentVolume "sedaiPodInterceptor.db.persistentVolume" .Values.sedaiPodInterceptor.db.persistentVolume -}}
+{{- range $key := keys $pvs | sortAlpha -}}
+{{- $pv := get $pvs $key | default dict -}}
+{{- if and (dig "enabled" false $pv) (hasKey (dig "volumeSource" dict $pv | default dict) "hostPath") -}}
+{{- $errors = append $errors (printf "%s.volumeSource.hostPath: a hostPath volume needs node access" $key) -}}
+{{- end -}}
+{{- end -}}
+{{- if $errors -}}
+{{- fail (printf "\n\ngkeAutopilot.enabled=true, but these settings need host access that GKE Autopilot rejects:\n  - %s\nSet them to false (or remove them), or set gkeAutopilot.enabled=false if this is not an Autopilot cluster.\n" (join "\n  - " $errors)) -}}
+{{- end -}}
+{{- end -}}
 {{- end -}}
 
 {{- define "ksm.enabled" -}}

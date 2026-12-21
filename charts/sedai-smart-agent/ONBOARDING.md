@@ -252,6 +252,34 @@ sedaiSmartScheduler:
     disruptionProtection: true
 ```
 
+**GKE Autopilot clusters — `gkeAutopilot` profile**
+
+GKE Autopilot rejects pods that use host namespaces (`hostNetwork`, `hostPID`), `hostPath` volumes outside `/var/log`, `hostPort`, privileged containers or added Linux capabilities. On an Autopilot cluster, add the profile file [`examples/gke-autopilot.yaml`](examples/gke-autopilot.yaml) after your own values file:
+
+```bash
+cd sedai-smart-agent
+helm upgrade --install sedai-smart-agent -n sedai-smart-agent --create-namespace \
+  -f values.yaml -f values-override-clustername.yaml -f examples/gke-autopilot.yaml .
+```
+
+The profile sets `gkeAutopilot.enabled: true`, sets `clusterProvider` to `GCP` and keeps these components off. They are not available on GKE Autopilot:
+
+| Component | Value | Why GKE Autopilot rejects it |
+|---|---|---|
+| Beyla | `sedaiBeyla.enabled` | `hostNetwork`, `hostPID`, privileged container |
+| DCGM Exporter | `sedaiDcgmExporter.enabled` | Privileged container, `SYS_ADMIN` capability, `hostPath` volume `/var/lib/kubelet/pod-resources` |
+| Grafana Alloy | `sedaiGrafanaAlloy.enabled` | `hostPID`, privileged container |
+| Node Exporter | `sedaiNodeExporter.enabled` | `hostNetwork`, `hostPID`, `hostPath` volumes `/proc`, `/sys` and `/` |
+| Pod Interceptor on the host network | `sedaiPodInterceptor.isHostAddress` | `hostNetwork` |
+| `hostPath` PersistentVolume | `*.persistentVolume.volumeSource.hostPath` | Needs node access |
+
+When `gkeAutopilot.enabled` is `true`:
+
+- `helm template`, `helm install` and `helm upgrade` stop with an error that names the setting if one of the settings in the table is on.
+- `sedaiVictoriaMetrics.enabled: true` deploys VictoriaMetrics and Kube State Metrics, but not Node Exporter.
+
+The Smart Agent, Pod Interceptor (with its database), Smart Scheduler, Kube State Metrics, Sedai-managed Prometheus and VictoriaMetrics do not use host access. All their containers have explicit CPU and memory requests, because GKE Autopilot sets its own, larger requests on a container that has none. To change the requests of the helper containers, use `resources.smartAgentEnroll`, `resources.reload` and `resources.logForwarder`.
+
 ### 5. Deploy Sedai Smart Agent
 
 Deploy Smart Agent Helm Chart in your Kubernetes Clusters. Make sure to over-ride cluster specific details using the over-ride values file.

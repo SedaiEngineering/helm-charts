@@ -56,6 +56,16 @@ globalSmartAgentSecurityContext:
 #   clusterDomain: "cluster.local"   -> sedai-kube-spec-controller-svc.<namespace>.svc.cluster.local
 clusterDomain: ""
 
+# gkeAutopilot: set enabled to true when the cluster is a GKE Autopilot cluster (see examples/gke-autopilot.yaml).
+# GKE Autopilot rejects pods that use host namespaces (hostNetwork, hostPID), hostPath volumes outside /var/log,
+# hostPort, privileged containers or added Linux capabilities. When enabled is true:
+#   - the chart fails at render time, with a message that names the setting, if a component that needs such
+#     access is enabled: sedaiBeyla, sedaiDcgmExporter, sedaiGrafanaAlloy, sedaiNodeExporter,
+#     sedaiPodInterceptor.isHostAddress, or a persistentVolume.volumeSource of type hostPath;
+#   - sedaiVictoriaMetrics does not deploy Node Exporter (it still deploys Kube State Metrics).
+gkeAutopilot:
+  enabled: false
+
 # -------------------------------------------------------------------
 # Sedai Component Toggles
 # -------------------------------------------------------------------
@@ -296,6 +306,7 @@ sedaiSmartScheduler:
     disruptionProtection: true      # Same as sedaiSmartScheduler.disruptionProtection, for the compactor pod(s)
     # Pod placement for the compactor. Each falls back to the scheduler's (sedaiSmartScheduler.nodeSelector,
     # tolerations, and the nodeAffinity part of affinity) when left empty.
+    # globalTolerations are always added on top of the compactor's tolerations.
     nodeSelector: {}
     tolerations: []
     affinity: {}
@@ -511,7 +522,7 @@ image:
 
   logForwarder:
     repository: sedai_io/sedai-kube-scheduler-log-forwader
-    imageTag: v1.0.1
+    imageTag: v1.0.2
     imagePullPolicy: IfNotPresent
 
   beyla:
@@ -556,6 +567,7 @@ image:
       "34": "v1.34.11"
       "35": "v1.35.8"
       "36": "v1.36.4"
+      "37": "v1.37.3"
 
   # Exact minor only, no N-1 — descheduler isn't bound by the scheduler's skew policy.
   # Tags per descheduler's own matrix: https://github.com/kubernetes-sigs/descheduler#compatibility-matrix
@@ -575,6 +587,7 @@ image:
       "34": "v0.34.0"
       "35": "v0.35.1"
       "36": "v0.36.0"
+      "37": "v0.37.0"
 
 # -------------------------------------------------------------------
 # Docker Image Pull Secret
@@ -627,8 +640,7 @@ resources:
     memory:
       requests: "1024Mi"
       limits: "1024Mi"
-    storage: "2Gi"                      # Persistent volume storage for SQLite database
-      
+
   sedaiPodInterceptorDB:
     # Per shared-db-ha/postgres-devops-requirements.md: do NOT ship quarter-core limits —
     # admission-burst p95 collapses under CPU throttling at 250m. Requests small, limit a full core.
@@ -716,6 +728,28 @@ resources:
     limits:
       cpu: "1"
       memory: 1Gi
+
+  # Small helper containers. They have requests only (no limits) by default. A container without requests gets
+  # larger platform defaults on GKE Autopilot. Add a `limits` block to set limits, or set a key to null to render
+  # the container without a resources block.
+
+  # All jobs that run the enroll image: enroll, duplicate-check, post-upgrade, cleanup, deregister, correct-cluster-name.
+  smartAgentEnroll:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+
+  # Prometheus config reloader sidecar (image.reload) of Sedai-managed Prometheus.
+  reload:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+
+  # Log forwarder sidecar (image.logForwarder) of the smart scheduler and the compactor.
+  logForwarder:
+    requests:
+      cpu: 50m
+      memory: 64Mi
 
 # -------------------------------------------------------------------
 # Smart Agent Configurations

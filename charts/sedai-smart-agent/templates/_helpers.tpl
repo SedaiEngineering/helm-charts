@@ -527,6 +527,10 @@ containers:
             name: {{ $root.Values.workload.smartAgent.secret }}
             key: AGENT_ACCOUNTID
             optional: true
+    {{- with $root.Values.resources.logForwarder }}
+    resources:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
     securityContext:
       allowPrivilegeEscalation: false
       capabilities:
@@ -543,6 +547,9 @@ priorityClassName: {{ . }}
 {{- with $c.priorityClassName }}
 priorityClassName: {{ . }}
 {{- end }}
+{{- end }}
+{{- with include "smart-scheduler.compactorPlacement" $root | trim }}
+{{ . }}
 {{- end }}
 volumes:
   - name: policy

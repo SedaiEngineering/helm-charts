@@ -8,6 +8,9 @@ metadata:
   labels:
     {{- include "smart-scheduler.labels" . | nindent 4 }}
     app: sedai-smart-compactor
+  annotations:
+    # "true" when image.compactor.imageTag is set; Sedai never changes a pinned window tag.
+    sedai.io/image-pinned: "{{ if .Values.image.compactor.imageTag }}true{{ else }}false{{ end }}"
 spec:
   suspend: true
   schedule: "0 0 1 1 *"

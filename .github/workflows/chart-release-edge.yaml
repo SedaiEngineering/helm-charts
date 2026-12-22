@@ -77,4 +77,9 @@ jobs:
           rm -rf .cr-index && mkdir -p .cr-index
           repo=(-o "$GITHUB_REPOSITORY_OWNER" -r "${GITHUB_REPOSITORY#*/}")
           cr upload "${repo[@]}" -c "$(git rev-parse HEAD)" --skip-existing --make-release-latest=false
+          # An existing release can hold an earlier run's package, or none at all, so index what was really published.
+          for p in .cr-release-packages/*.tgz; do
+            n=$(basename "$p" .tgz)
+            curl -fsSL --retry 3 -o "$p" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$n/$n.tgz"
+          done
           cr index "${repo[@]}" --push

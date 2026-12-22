@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fails when a scheduler or compactor tag in tagByK8sMinor is missing from Sedai's public mirror (public.ecr.aws).
-# Optional second argument: sedai-core's smartSchedulerImageTags.yaml, to also check both name the same scheduler tags.
+# Optional second argument: sedai-core's smartSchedulerImageTags.yaml, to also check both name the same scheduler and compactor tags.
 set -euo pipefail
 
 VALUES=${1:-charts/sedai-smart-agent/values.yaml}
@@ -46,9 +46,8 @@ done <<< "$TAGS"
 
 if [ -n "$CORE_LIST" ]; then
   while read -r comp repo minor tag; do
-    # Core moves only the scheduler, so only its list is kept in core.
-    [ "$comp" = scheduler ] || continue
-    core=$(awk -v key="  schedulerTagByK8sMinor:" -v minor="\"$minor\":" '
+    # Core keeps a list per component: schedulerTagByK8sMinor and compactorTagByK8sMinor.
+    core=$(awk -v key="  ${comp}TagByK8sMinor:" -v minor="\"$minor\":" '
       $0 == key { inmap = 1; next }
       inmap && /^  [a-zA-Z]/ { inmap = 0 }
       inmap && $1 == minor { t = $2; gsub(/"/, "", t); print t }

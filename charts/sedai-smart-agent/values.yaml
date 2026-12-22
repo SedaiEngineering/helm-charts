@@ -514,7 +514,8 @@ image:
     imagePullPolicy: IfNotPresent
   # Exact minor, else N-1 (kube-scheduler version-skew policy). Neither mapped -> scheduler AND
   # compactor are both skipped, not just this one, rather than failing the whole chart.
-  # Sedai core keeps its own copy of the scheduler list and moves running schedulers to a new minor's tag.
+  # Sedai core keeps its own copy of the scheduler and compactor lists: it moves running schedulers to a new
+  # minor's tag and picks the tag for new compactor window Jobs.
   scheduler:
     repository: sedai_io/sedai-kube-scheduler
     imageTag: ""                    # Leave empty to auto-select via tagByK8sMinor; a set tag is pinned and Sedai never changes it

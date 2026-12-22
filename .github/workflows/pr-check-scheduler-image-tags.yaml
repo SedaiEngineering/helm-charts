@@ -6,6 +6,9 @@ on:
       - charts/sedai-smart-agent/values.yaml
       - scripts/check-scheduler-image-tags.sh
 
+permissions:
+  contents: read
+
 jobs:
   check-tags:
     name: Every scheduler/compactor tag exists in public.ecr.aws/sedai_io

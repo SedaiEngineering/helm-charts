@@ -1,9 +1,19 @@
 {{- if .Values.sedaiSmartScheduler.enabled }}
 {{- $minor := include "smart-scheduler.k8sMinor" . }}
 {{- if ne (include "smart-scheduler.installOk" .) "true" }}
-WARNING: Kubernetes 1.{{ $minor }} has no smart scheduler or compactor tag in this chart (nor does 1.{{ sub (atoi $minor) 1 }}).
-The scheduler and compactor were NOT installed, and any that an earlier release installed were removed.
-Upgrade to a chart version that lists 1.{{ $minor }}, or set image.scheduler.imageTag and image.compactor.imageTag.
+{{- $missing := list }}
+{{- $keys := list }}
+{{- if eq (include "smart-scheduler.schedulerTagRaw" .) "" }}
+{{- $missing = append $missing "smart scheduler" }}
+{{- $keys = append $keys "image.scheduler.imageTag" }}
+{{- end }}
+{{- if and .Values.sedaiSmartScheduler.compactor.enabled (eq (include "smart-scheduler.compactorTagRaw" .) "") }}
+{{- $missing = append $missing "compactor" }}
+{{- $keys = append $keys "image.compactor.imageTag" }}
+{{- end }}
+WARNING: Kubernetes 1.{{ $minor }} has no {{ join " or " $missing }} tag in this chart (nor does 1.{{ sub (atoi $minor) 1 }}).
+The scheduler{{ if .Values.sedaiSmartScheduler.compactor.enabled }} and compactor were{{ else }} was{{ end }} NOT installed, and any that an earlier release installed were removed.
+Upgrade to a chart version that lists 1.{{ $minor }}, or set {{ join " and " $keys }}.
 {{- else }}
 {{- if eq (include "smart-scheduler.tagFromPreviousMinor" (dict "minor" $minor "imageTag" .Values.image.scheduler.imageTag "tagByK8sMinor" .Values.image.scheduler.tagByK8sMinor)) "true" }}
 NOTE: this chart has no smart scheduler tag for Kubernetes 1.{{ $minor }}; it installed the 1.{{ sub (atoi $minor) 1 }} tag ({{ include "smart-scheduler.schedulerTagRaw" . }}).

@@ -64,12 +64,17 @@ jobs:
         env:
           CR_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
 
-      # Another release can push gh-pages between our fetch and push; the GitHub release already exists by then.
+      # After a lost gh-pages push the release already exists, and repackaging would change its digest. The action's
+      # skip_packaging always exits 1 (cr.sh v1.7.0 reads an unset latest_tag), so run cr on the first package.
       - name: Retry chart-releaser after an index push race
         if: steps.release.outcome == 'failure'
-        uses: helm/chart-releaser-action@v1.7.0
-        with:
-          mark_as_latest: false
-          skip_existing: true
         env:
           CR_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
+        run: |
+          set -euo pipefail
+          ls .cr-release-packages/*.tgz
+          git fetch origin gh-pages
+          rm -rf .cr-index && mkdir -p .cr-index
+          repo=(-o "$GITHUB_REPOSITORY_OWNER" -r "${GITHUB_REPOSITORY#*/}")
+          cr upload "${repo[@]}" -c "$(git rev-parse HEAD)" --skip-existing --make-release-latest=false
+          cr index "${repo[@]}" --push

@@ -1,6 +1,20 @@
 apiVersion: v1
 entries:
   sedai-smart-agent:
+  - annotations:
+      sedai.io/dev-commit: 5fca54528cfaa86163cf76bade114de2e8c460e4
+      sedai.io/smart-agent-sha: 03eb48ded97e64f6e978500b7e19cdb142a5397b
+      sedai.io/spec-controller-sha: 406487e414231e492c1767b4f35d686820dcdb70
+    apiVersion: v2
+    appVersion: 2.4.0-alpha.1.1
+    created: "2026-12-28T07:50:20.331886581Z"
+    description: Helm Chart for deploying Sedai Smart Agent
+    digest: 5b7b132b48bce41bbeabaee988c92e3f659b0b6a10cb53d71f15a6f5f1408204
+    name: sedai-smart-agent
+    type: application
+    urls:
+    - https://github.com/SedaiEngineering/helm-charts/releases/download/sedai-smart-agent-2.4.0-alpha.1.1/sedai-smart-agent-2.4.0-alpha.1.1.tgz
+    version: 2.4.0-alpha.1.1
   - apiVersion: v2
     appVersion: 2.3.3-edge.0
     created: "2026-12-23T07:51:02.99266506Z"
@@ -2761,4 +2775,4 @@ entries:
     urls:
     - https://github.com/SedaiEngineering/helm-charts/releases/download/sedai-smart-agent-1.3.2/sedai-smart-agent-1.3.2.tgz
     version: 1.3.2
-generated: "2026-12-23T09:05:54.939310394Z"
+generated: "2026-12-28T07:50:20.333631292Z"

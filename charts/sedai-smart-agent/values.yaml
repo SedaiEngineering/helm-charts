@@ -16,7 +16,6 @@
 # Note: If image.*.repository already contains a full URI (e.g., "some-other.uri/grafana/beyla"), 
 #       the globalRegistry will be ignored for that image to maintain backward compatibility
 globalRegistry: "public.ecr.aws"
-
 # globalLabels allows you to specify labels that will be added to all resources created by this chart
 # globalLabels:
 #   environment: sedai-smart-agent
@@ -45,7 +44,6 @@ globalSmartAgentSecurityContext:
   runAsUser: 1001
   runAsGroup: 1001
   fsGroup: 1001
-
 # clusterDomain: leave empty (default) to reference in-cluster Services by their short DNS name
 # (<svc>.<namespace>.svc), which relies on the pod's search-domain expansion and works on
 # virtually all clusters. Set explicitly to force fully-qualified Service DNS names instead -
@@ -55,7 +53,6 @@ globalSmartAgentSecurityContext:
 # Example:
 #   clusterDomain: "cluster.local"   -> sedai-kube-spec-controller-svc.<namespace>.svc.cluster.local
 clusterDomain: ""
-
 # gkeAutopilot: set enabled to true when the cluster is a GKE Autopilot cluster (see examples/gke-autopilot.yaml).
 # GKE Autopilot rejects pods that use host namespaces (hostNetwork, hostPID), hostPath volumes outside /var/log,
 # hostPort, privileged containers or added Linux capabilities. When enabled is true:
@@ -65,40 +62,38 @@ clusterDomain: ""
 #   - sedaiVictoriaMetrics does not deploy Node Exporter (it still deploys Kube State Metrics).
 gkeAutopilot:
   enabled: false
-
 # -------------------------------------------------------------------
 # Sedai Component Toggles
 # -------------------------------------------------------------------
 smartAgentEnroll:
-  enabled: true                     # Enables the Smart Agent enrollment job (one-time job per cluster)
-  nodeSelector: {}                  # Node selector for Smart Agent enrollment job
-  tolerations: []                   # Tolerations for Smart Agent enrollment job
-  priorityClassName: ""             # Priority class name for Smart Agent enrollment job
-  jobAnnotations: {}                # Additional annotations for the enrollment job resource
-  podAnnotations: {}                # Additional annotations for the enrollment job pod template
-  cleanupJobAnnotations: {}         # Additional annotations for the cleanup job resource (pre-delete hook)
-  cleanupPodAnnotations: {}         # Additional annotations for the cleanup job pod template
-  postUpgradeJobAnnotations: {}     # Additional annotations for the post-upgrade job resource (monitoring provider completion)
-  postUpgradePodAnnotations: {}     # Additional annotations for the post-upgrade job pod template
-  deregisterJobAnnotations: {}      # Additional annotations for the deregister job resource (pre-delete hook)
-  deregisterPodAnnotations: {}      # Additional annotations for the deregister job pod template
+  enabled: true # Enables the Smart Agent enrollment job (one-time job per cluster)
+  nodeSelector: {} # Node selector for Smart Agent enrollment job
+  tolerations: [] # Tolerations for Smart Agent enrollment job
+  priorityClassName: "" # Priority class name for Smart Agent enrollment job
+  jobAnnotations: {} # Additional annotations for the enrollment job resource
+  podAnnotations: {} # Additional annotations for the enrollment job pod template
+  cleanupJobAnnotations: {} # Additional annotations for the cleanup job resource (pre-delete hook)
+  cleanupPodAnnotations: {} # Additional annotations for the cleanup job pod template
+  postUpgradeJobAnnotations: {} # Additional annotations for the post-upgrade job resource (monitoring provider completion)
+  postUpgradePodAnnotations: {} # Additional annotations for the post-upgrade job pod template
+  deregisterJobAnnotations: {} # Additional annotations for the deregister job resource (pre-delete hook)
+  deregisterPodAnnotations: {} # Additional annotations for the deregister job pod template
   clearDuplicateAgents:
-    enabled: true                  # When true, checks the namespaces below for existing sedai-smart-agent Deployments and deletes them before enrolling, to prevent duplicate agents reporting to Sedai
-    namespaces: []                  # Namespaces to check for duplicate agents. Empty/null defaults to ["sedai", "sedai-smart-agent"]
-
+    enabled: true # When true, checks the namespaces below for existing sedai-smart-agent Deployments and deletes them before enrolling, to prevent duplicate agents reporting to Sedai
+    namespaces: [] # Namespaces to check for duplicate agents. Empty/null defaults to ["sedai", "sedai-smart-agent"]
 sedaiPrometheus:
-  enabled: false                    # Enables Sedai-managed Prometheus for metric collection
+  enabled: false # Enables Sedai-managed Prometheus for metric collection
   server:
-    retention: '4h'                 # Retention period for Prometheus metrics (e.g., '6h', '1d', '7d')
-    gogc: 75                        # Go GC target percentage (default 100). Lower = more frequent GC, lower peak memory.
-    autoMemLimitRatio: "0.85"       # automemlimit ratio: GOMEMLIMIT = ratio × cgroup memory limit. Default is 0.9; 0.85 gives more headroom before hard OOM.
-  storageClass: ""                  # StorageClass for Prometheus PVC; empty = cluster default
+    retention: '4h' # Retention period for Prometheus metrics (e.g., '6h', '1d', '7d')
+    gogc: 75 # Go GC target percentage (default 100). Lower = more frequent GC, lower peak memory.
+    autoMemLimitRatio: "0.85" # automemlimit ratio: GOMEMLIMIT = ratio × cgroup memory limit. Default is 0.9; 0.85 gives more headroom before hard OOM.
+  storageClass: "" # StorageClass for Prometheus PVC; empty = cluster default
   persistentVolume:
-    enabled: false        # Create a PersistentVolume for this PVC to bind to — for clusters without dynamic provisioning
-    capacity: ""           # Defaults to the component's existing storage size when empty
-    accessModes: []         # Defaults to ["ReadWriteOnce"] when empty
-    reclaimPolicy: ""      # Defaults to "Retain" when empty
-    volumeMode: ""         # Defaults to "Filesystem" when empty
+    enabled: false # Create a PersistentVolume for this PVC to bind to — for clusters without dynamic provisioning
+    capacity: "" # Defaults to the component's existing storage size when empty
+    accessModes: [] # Defaults to ["ReadWriteOnce"] when empty
+    reclaimPolicy: "" # Defaults to "Retain" when empty
+    volumeMode: "" # Defaults to "Filesystem" when empty
     # Raw PV source. Examples:
     #   EBS (CSI, current EKS):  csi: {driver: ebs.csi.aws.com, volumeHandle: vol-0123456789abcdef0, fsType: ext4}
     #   EBS (legacy in-tree):    awsElasticBlockStore: {volumeID: vol-0123456789abcdef0, fsType: ext4}
@@ -113,15 +108,14 @@ sedaiPrometheus:
     #       - matchExpressions:
     #           - {key: topology.ebs.csi.aws.com/zone, operator: In, values: [us-east-1a]}
     nodeAffinity: {}
-  nodeSelector: {}                  # Node selector for Prometheus deployment
-  tolerations: []                   # Tolerations for Prometheus deployment
-  priorityClassName: ""             # Priority class name for Prometheus deployment
-
+  nodeSelector: {} # Node selector for Prometheus deployment
+  tolerations: [] # Tolerations for Prometheus deployment
+  priorityClassName: "" # Priority class name for Prometheus deployment
 sedaiKSM:
-  enabled: false                    # Enables deployment of Kube State Metrics (KSM) for cluster object metrics - required for Sedai-managed Prometheus, Alloy
-  nodeSelector: {}                  # Node selector for KSM deployment
-  tolerations: []                   # Tolerations for KSM deployment
-  priorityClassName: ""             # Priority class name for KSM deployment
+  enabled: false # Enables deployment of Kube State Metrics (KSM) for cluster object metrics - required for Sedai-managed Prometheus, Alloy
+  nodeSelector: {} # Node selector for KSM deployment
+  tolerations: [] # Tolerations for KSM deployment
+  priorityClassName: "" # Priority class name for KSM deployment
   # VerticalPodAutoscaler for KSM. Created only when the VPA CRD (autoscaling.k8s.io/v1) is installed in the
   # cluster, otherwise skipped. For `helm template`, pass --api-versions autoscaling.k8s.io/v1/VerticalPodAutoscaler.
   # KSM memory grows with the number of objects in the cluster, so VPA sets its requests from observed usage.
@@ -135,18 +129,17 @@ sedaiKSM:
     minAllowed:
       cpu: "25m"
       memory: "128Mi"
-    maxAllowed: {}                  # Empty = the resources.ksm limits
-
+    maxAllowed: {} # Empty = the resources.ksm limits
 sedaiPodInterceptor:
-  enabled: false                    # Enables Sedai sync controller for workload auto-optimization
-  tlsPath: "/tls"                   # Mount path for TLS certificates (if needed)
-  logLevel: "ERROR"                 # Logging level: trace, debug, info, warn, error
-  nodeSelector: {}                  # Node selector for both Sedai Sync and DB deployments
-  tolerations: []                   # Tolerations for both Sedai Sync and DB deployments
-  priorityClassName: "system-cluster-critical"  # Priority class for both Sedai Sync and DB deployments
-  encodeLogsAsJson: "true"        # Whether to encode logs as JSON (true/false)
+  enabled: false # Enables Sedai sync controller for workload auto-optimization
+  tlsPath: "/tls" # Mount path for TLS certificates (if needed)
+  logLevel: "ERROR" # Logging level: trace, debug, info, warn, error
+  nodeSelector: {} # Node selector for both Sedai Sync and DB deployments
+  tolerations: [] # Tolerations for both Sedai Sync and DB deployments
+  priorityClassName: "system-cluster-critical" # Priority class for both Sedai Sync and DB deployments
+  encodeLogsAsJson: "true" # Whether to encode logs as JSON (true/false)
   port: "8443"
-  metricsPort: "18080"              # Plain-HTTP /metrics port. Non-standard to avoid hostPort conflicts when isHostAddress (hostNetwork) is on
+  metricsPort: "18080" # Plain-HTTP /metrics port. Non-standard to avoid hostPort conflicts when isHostAddress (hostNetwork) is on
   isHostAddress: false
   # Extra namespaces to exclude from webhook interception (release/Sedai/system namespaces are always excluded).
   excludedNamespaces: []
@@ -179,13 +172,13 @@ sedaiPodInterceptor:
     # (backend fork + SCRAM) on every admission spike.
     maxIdleConns: 20
     connMaxLifetimeMins: 30
-    storageClass: ""                 # StorageClass for the spec-controller DB PVC; empty = cluster default
+    storageClass: "" # StorageClass for the spec-controller DB PVC; empty = cluster default
     persistentVolume:
-      enabled: false        # Create a PersistentVolume for this PVC to bind to — for clusters without dynamic provisioning
-      capacity: ""           # Defaults to the component's existing storage size when empty
-      accessModes: []         # Defaults to ["ReadWriteOnce"] when empty
-      reclaimPolicy: ""      # Defaults to "Retain" when empty
-      volumeMode: ""         # Defaults to "Filesystem" when empty
+      enabled: false # Create a PersistentVolume for this PVC to bind to — for clusters without dynamic provisioning
+      capacity: "" # Defaults to the component's existing storage size when empty
+      accessModes: [] # Defaults to ["ReadWriteOnce"] when empty
+      reclaimPolicy: "" # Defaults to "Retain" when empty
+      volumeMode: "" # Defaults to "Filesystem" when empty
       # Raw PV source. Examples:
       #   EBS (CSI, current EKS):  csi: {driver: ebs.csi.aws.com, volumeHandle: vol-0123456789abcdef0, fsType: ext4}
       #   EBS (legacy in-tree):    awsElasticBlockStore: {volumeID: vol-0123456789abcdef0, fsType: ext4}
@@ -209,53 +202,43 @@ sedaiPodInterceptor:
       runAsUser: 999
       runAsGroup: 999
       fsGroup: 999
-
 sedaiAgentClient:
-  enabled: false                    # Enables the Sedai Agent Client + Metrics Gateway two-container deployment (agent-v3 data path)
-  nodeSelector: {}                  # Node selector for the Agent Client pod (both containers)
-  tolerations: []                   # Tolerations for the Agent Client pod
-  priorityClassName: ""             # Priority class name for the Agent Client pod
+  enabled: false # Enables the Sedai Agent Client + Metrics Gateway two-container deployment (agent-v3 data path)
+  nodeSelector: {} # Node selector for the Agent Client pod (both containers)
+  tolerations: [] # Tolerations for the Agent Client pod
+  priorityClassName: "" # Priority class name for the Agent Client pod
   agentClient:
-    baseAgentUrl: ""                # env BASE_AGENT_URL - the agent-v3 server for this tenant. Defaults to "<sedaiIntegrationSettings.sedaiBaseUrl>/agent" (the same platform gateway every other Sedai endpoint for this tenant is proxied through - see sedai-saas-deployment's gateway configmap); override only if this tenant's agent server lives behind a different host.
-    skipCertCheck: false            
-
+    baseAgentUrl: "" # env BASE_AGENT_URL - the agent-v3 server for this tenant. Defaults to "<sedaiIntegrationSettings.sedaiBaseUrl>/agent" (the same platform gateway every other Sedai endpoint for this tenant is proxied through - see sedai-saas-deployment's gateway configmap); override only if this tenant's agent server lives behind a different host.
+    skipCertCheck: false
 sedaiNodeExporter:
   enabled: false
-  port: 19100                       # Non-standard port (outside the 9100-9999 Prometheus exporter port block) to avoid hostNetwork conflicts with customer's own node-exporter
-  nodeSelector: {}                  # Node selector for Node Exporter daemonset
-  tolerations: []                   # Tolerations for Node Exporter daemonset
-  priorityClassName: ""             # Priority class name for Node Exporter daemonset
-
+  port: 19100 # Non-standard port (outside the 9100-9999 Prometheus exporter port block) to avoid hostNetwork conflicts with customer's own node-exporter
+  nodeSelector: {} # Node selector for Node Exporter daemonset
+  tolerations: [] # Tolerations for Node Exporter daemonset
+  priorityClassName: "" # Priority class name for Node Exporter daemonset
 sedaiBeyla:
   enabled: false
-  port: 8999                        # Port for Beyla metrics endpoint
-  javaAgentEnabled: false             # Dynamically injects a Java agent into JVM processes for deeper instrumentation; set false to disable
-  nodeSelector: {}                  # Node selector for Beyla daemonset
-  tolerations: []                   # Tolerations for Beyla daemonset
-  priorityClassName: ""             # Priority class name for Beyla daemonset
-
+  port: 8999 # Port for Beyla metrics endpoint
+  javaAgentEnabled: false # Dynamically injects a Java agent into JVM processes for deeper instrumentation; set false to disable
+  nodeSelector: {} # Node selector for Beyla daemonset
+  tolerations: [] # Tolerations for Beyla daemonset
+  priorityClassName: "" # Priority class name for Beyla daemonset
 sedaiGrafanaAlloy:
   enabled: false
-  nodeSelector: {}                  # Node selector for Grafana Alloy daemonset
-  tolerations: []                   # Tolerations for Grafana Alloy daemonset
-  priorityClassName: ""             # Priority class name for Grafana Alloy daemonset
-
+  nodeSelector: {} # Node selector for Grafana Alloy daemonset
+  tolerations: [] # Tolerations for Grafana Alloy daemonset
+  priorityClassName: "" # Priority class name for Grafana Alloy daemonset
 sedaiSmartScheduler:
-  enabled: false                     # Enables the Sedai smart scheduler (workload-aware bin-packing scheduler). Also enables sedaiPodInterceptor, which it requires
-
+  enabled: false # Enables the Sedai smart scheduler (workload-aware bin-packing scheduler). Also enables sedaiPodInterceptor, which it requires
   nameOverride: ""
   fullnameOverride: ""
-
-  replicaCount: 3                   # One leads, the rest are warm standbys; 3 survives a second failure during a drain or rollout
-
+  replicaCount: 3 # One leads, the rest are warm standbys; 3 survives a second failure during a drain or rollout
   scheduler:
-    verbosity: 2                    # klog verbosity: 0=silent, 2=normal, 4=debug
-
+    verbosity: 2 # klog verbosity: 0=silent, 2=normal, 4=debug
   leaderElection:
     enabled: true
     leaseName: sedai-smart-scheduler
-
-  priorityClassName: "system-cluster-critical"  # Priority class for the scheduler pod
+  priorityClassName: "system-cluster-critical" # Priority class for the scheduler pod
   nodeSelector: {}
   tolerations: []
   affinity: {}
@@ -264,13 +247,11 @@ sedaiSmartScheduler:
   topologySpreadConstraints: []
   # Replace a replica on a not-ready/unreachable node after this many seconds (Kubernetes default 300). 0 disables.
   nodeLostTolerationSeconds: 30
-
   # When true, adds the karpenter.sh/do-not-disrupt annotation to the scheduler pod(s), so
   # Karpenter skips proactively consolidating nodes hosting them. Set false to let Karpenter
   # churn these nodes freely. Doesn't affect the PDB (see pdb.yaml), which is governed purely by
   # replicaCount.
   disruptionProtection: true
-
   # Default (65532) is the distroless "nonroot" uid the scheduler image is built to run as.
   # Override directly to test/emulate a different platform's uid assignment (e.g. an OpenShift
   # SCC-assigned uid) - set runAsUser to null to omit it entirely and let the platform assign its
@@ -280,30 +261,27 @@ sedaiSmartScheduler:
     runAsUser: 65532
     seccompProfile:
       type: RuntimeDefault
-
   securityContext:
     allowPrivilegeEscalation: false
     capabilities:
       drop:
         - ALL
     readOnlyRootFilesystem: true
-
   rbac:
     create: true
-
   # Compactor: evicts pods from underutilized nodes so cluster-autoscaler can drain them.
   # Off by default; smart-agent enables when policy permits.
   compactor:
     enabled: false
-    kind: Deployment                # Deployment (long-running) | Window (suspended CronJob template; smart-agent runs one-off window Jobs from it)
-                                    # Window is refused with sedaiIntegrationSettings.rbacReadOnly=true, rbac.create=false or a zero
-                                    # reconcileInterval. The agent may delete only the Job
-                                    # "<workload.smartCompactor.name>-window", so don't override the window Job name in Sedai settings.
+    kind: Deployment # Deployment (long-running) | Window (suspended CronJob template; smart-agent runs one-off window Jobs from it)
+    # Window is refused with sedaiIntegrationSettings.rbacReadOnly=true, rbac.create=false or a zero
+    # reconcileInterval. The agent may delete only the Job
+    # "<workload.smartCompactor.name>-window", so don't override the window Job name in Sedai settings.
     replicas: 1
-    reconcileInterval: 4h           # How often the descheduler runs an eviction cycle
-    verbosity: 3                    # klog verbosity: 0=silent, 3=normal, 4=debug
-    priorityClassName: "system-cluster-critical"  # Priority class for the compactor pod
-    disruptionProtection: true      # Same as sedaiSmartScheduler.disruptionProtection, for the compactor pod(s)
+    reconcileInterval: 4h # How often the descheduler runs an eviction cycle
+    verbosity: 3 # klog verbosity: 0=silent, 3=normal, 4=debug
+    priorityClassName: "system-cluster-critical" # Priority class for the compactor pod
+    disruptionProtection: true # Same as sedaiSmartScheduler.disruptionProtection, for the compactor pod(s)
     # Pod placement for the compactor. Each falls back to the scheduler's (sedaiSmartScheduler.nodeSelector,
     # tolerations, and the nodeAffinity part of affinity) when left empty.
     # globalTolerations are always added on top of the compactor's tolerations.
@@ -311,7 +289,7 @@ sedaiSmartScheduler:
     tolerations: []
     affinity: {}
     leaderElection:
-      enabled: false                # Deployment mode only; Window mode always takes the lease, so two compactors never run at once
+      enabled: false # Deployment mode only; Window mode always takes the lease, so two compactors never run at once
       leaseName: sedai-smart-compactor
     # Pod-level securityContext uid for the compactor Deployment. Default (1000) is what the
     # compactor image is built to run as. Override directly to test/emulate a different platform's
@@ -321,42 +299,40 @@ sedaiSmartScheduler:
       runAsUser: 1000
     # Used only when kind: Window.
     window:
-      backoffLimit: 6               # Ends the window at this many restarts in the running pod, or one failed pod more; counted separately
+      backoffLimit: 6 # Ends the window at this many restarts in the running pod, or one failed pod more; counted separately
       ttlSecondsAfterFinished: 60
       terminationGracePeriodSeconds: 10
-      activeDeadlineSeconds: 3600   # Placeholder; smart-agent overwrites it per window
-      priorityClass:                # Never preempts other pods; the window pod waits for free capacity
-        create: true                # false: the pod uses the class in name (create it yourself), or none if name is empty
-        name: ""                    # Empty:"<namespace>-<release>-compactor-window-<value>", so each install has its own class
-        value: 1000                 # Can't change on an existing class; with an empty name a new value makes a new class
-      resources:                    # Compactor container only; null uses resources.compactor ({} keeps these defaults)
+      activeDeadlineSeconds: 3600 # Placeholder; smart-agent overwrites it per window
+      priorityClass: # Never preempts other pods; the window pod waits for free capacity
+        create: true # false: the pod uses the class in name (create it yourself), or none if name is empty
+        name: "" # Empty:"<namespace>-<release>-compactor-window-<value>", so each install has its own class
+        value: 1000 # Can't change on an existing class; with an empty name a new value makes a new class
+      resources: # Compactor container only; null uses resources.compactor ({} keeps these defaults)
         requests:
           cpu: 20m
           memory: 64Mi
         limits:
           cpu: "1"
           memory: 1Gi
-
 sedaiDcgmExporter:
   enabled: false
-  port: 9400                        # Port for DCGM exporter metrics endpoint
-  nodeSelector: {}                  # Node selector for DCGM exporter daemonset
-  tolerations:                      # Tolerations for DCGM exporter daemonset
+  port: 9400 # Port for DCGM exporter metrics endpoint
+  nodeSelector: {} # Node selector for DCGM exporter daemonset
+  tolerations: # Tolerations for DCGM exporter daemonset
     - key: "nvidia.com/gpu"
       operator: "Equal"
       value: "present"
       effect: "NoSchedule"
-  priorityClassName: ""             # Priority class name for DCGM exporter daemonset
-
+  priorityClassName: "" # Priority class name for DCGM exporter daemonset
 sedaiVictoriaMetrics:
-  retentionPeriod: "1d"                # Retention period for Victoria Metrics (e.g., '1', '7d', '1y')
-  storageClass: ""                  # StorageClass for Victoria Metrics PVC; empty = cluster default
+  retentionPeriod: "1d" # Retention period for Victoria Metrics (e.g., '1', '7d', '1y')
+  storageClass: "" # StorageClass for Victoria Metrics PVC; empty = cluster default
   persistentVolume:
-    enabled: false        # Create a PersistentVolume for this PVC to bind to — for clusters without dynamic provisioning
-    capacity: ""           # Defaults to the component's existing storage size when empty
-    accessModes: []         # Defaults to ["ReadWriteOnce"] when empty
-    reclaimPolicy: ""      # Defaults to "Retain" when empty
-    volumeMode: ""         # Defaults to "Filesystem" when empty
+    enabled: false # Create a PersistentVolume for this PVC to bind to — for clusters without dynamic provisioning
+    capacity: "" # Defaults to the component's existing storage size when empty
+    accessModes: [] # Defaults to ["ReadWriteOnce"] when empty
+    reclaimPolicy: "" # Defaults to "Retain" when empty
+    volumeMode: "" # Defaults to "Filesystem" when empty
     # Raw PV source. Examples:
     #   EBS (CSI, current EKS):  csi: {driver: ebs.csi.aws.com, volumeHandle: vol-0123456789abcdef0, fsType: ext4}
     #   EBS (legacy in-tree):    awsElasticBlockStore: {volumeID: vol-0123456789abcdef0, fsType: ext4}
@@ -371,10 +347,10 @@ sedaiVictoriaMetrics:
     #       - matchExpressions:
     #           - {key: topology.ebs.csi.aws.com/zone, operator: In, values: [us-east-1a]}
     nodeAffinity: {}
-  nodeSelector: {}                  # Node selector for Victoria Metrics StatefulSet
-  tolerations: []                   # Tolerations for Victoria Metrics StatefulSet
-  priorityClassName: ""             # Priority class name for Victoria Metrics StatefulSet
-  enabled: false                    # Use Sedai-managed Victoria Metrics (preferred default). Also enables sedaiNodeExporter and sedaiKSM, which it scrapes
+  nodeSelector: {} # Node selector for Victoria Metrics StatefulSet
+  tolerations: [] # Tolerations for Victoria Metrics StatefulSet
+  priorityClassName: "" # Priority class name for Victoria Metrics StatefulSet
+  enabled: false # Use Sedai-managed Victoria Metrics (preferred default). Also enables sedaiNodeExporter and sedaiKSM, which it scrapes
   # VerticalPodAutoscaler for Victoria Metrics. Created only when the VPA CRD (autoscaling.k8s.io/v1) is
   # installed in the cluster, otherwise skipped. For `helm template`, pass
   # --api-versions autoscaling.k8s.io/v1/VerticalPodAutoscaler to render it.
@@ -391,31 +367,28 @@ sedaiVictoriaMetrics:
     maxAllowed:
       cpu: "2"
       memory: "8Gi"
-
 kubeflowSparkOptimization:
-  enabled: false                    # Enables Sedai Kubeflow Spark optimization (deploys vmalert for recording rule evaluation / Spark metrics enrichment). Also enables sedaiVictoriaMetrics, which vmalert reads and writes
-  evaluationInterval: "30s"         # Recording rule evaluation interval
-  nodeSelector: {}                  # Node selector for vmalert deployment
-  tolerations: []                   # Tolerations for vmalert deployment
-  priorityClassName: ""             # Priority class name for vmalert deployment
-
+  enabled: false # Enables Sedai Kubeflow Spark optimization (deploys vmalert for recording rule evaluation / Spark metrics enrichment). Also enables sedaiVictoriaMetrics, which vmalert reads and writes
+  evaluationInterval: "30s" # Recording rule evaluation interval
+  nodeSelector: {} # Node selector for vmalert deployment
+  tolerations: [] # Tolerations for vmalert deployment
+  priorityClassName: "" # Priority class name for vmalert deployment
 sedaiKarpenter:
-  enabled: false                    # Opt in to Sedai-managed Karpenter installation/integration
-
+  enabled: false # Opt in to Sedai-managed Karpenter installation/integration
 # -------------------------------------------------------------------
 # Workload Metadata and Replicas
 # -------------------------------------------------------------------
 workload:
   smartAgentEnroll:
-    name: sedai-smart-agent-enroll-job      # Name of the enrollment job resource
+    name: sedai-smart-agent-enroll-job # Name of the enrollment job resource
   smartAgent:
-    name: sedai-smart-agent                 # Name of the Smart Agent deployment
-    replicaCount: 1                         # Number of replicas
-    revisionHistoryLimit: 1                 # Number of old ReplicaSets to retain
-    secret: sedai-smart-agent               # Kubernetes Secret used by the agent
-    nodeSelector: {}                        # Node selector for Smart Agent deployment
-    tolerations: []                         # Additional tolerations for Smart Agent deployment - node.sedai.io/drain is always applied regardless (see sedai-smart-agent-deployment.yaml)
-    priorityClassName: "system-cluster-critical"  # Priority class for the Smart Agent deployment
+    name: sedai-smart-agent # Name of the Smart Agent deployment
+    replicaCount: 1 # Number of replicas
+    revisionHistoryLimit: 1 # Number of old ReplicaSets to retain
+    secret: sedai-smart-agent # Kubernetes Secret used by the agent
+    nodeSelector: {} # Node selector for Smart Agent deployment
+    tolerations: [] # Additional tolerations for Smart Agent deployment - node.sedai.io/drain is always applied regardless (see sedai-smart-agent-deployment.yaml)
+    priorityClassName: "system-cluster-critical" # Priority class for the Smart Agent deployment
     # When true, adds the karpenter.sh/do-not-disrupt annotation to the Smart Agent pod, so
     # Karpenter skips proactively consolidating nodes hosting it. Set false to let Karpenter
     # churn these nodes freely. Doesn't affect the PDB, which is governed purely by
@@ -423,10 +396,10 @@ workload:
     # PDB coverage too.
     disruptionProtection: true
   agentClient:
-    name: sedai-agent-client                # Name of the Agent Client + Metrics Gateway deployment
-    replicaCount: 1                         # Number of replicas
-    revisionHistoryLimit: 1                 # Number of old ReplicaSets to retain
-    secret: "sedai-smart-agent"             # name of a pre-existing Secret; AUTH_TOKEN (agent-v3 tunnel auth) is read from its SERVER_ACCESSKEY key - the same long-lived agent token the legacy sedai-smart-agent Java deployment authenticates to core with (see sedai-smart-agent-gitops-secrets.yaml). AGENT_ID does not need a value here - it's read from workload.smartAgent.secret (key AGENT_ACCOUNTID), the same account id sedai-sync already uses
+    name: sedai-agent-client # Name of the Agent Client + Metrics Gateway deployment
+    replicaCount: 1 # Number of replicas
+    revisionHistoryLimit: 1 # Number of old ReplicaSets to retain
+    secret: "sedai-smart-agent" # name of a pre-existing Secret; AUTH_TOKEN (agent-v3 tunnel auth) is read from its SERVER_ACCESSKEY key - the same long-lived agent token the legacy sedai-smart-agent Java deployment authenticates to core with (see sedai-smart-agent-gitops-secrets.yaml). AGENT_ID does not need a value here - it's read from workload.smartAgent.secret (key AGENT_ACCOUNTID), the same account id sedai-sync already uses
   prometheus:
     name: sedai-prometheus-server
     replicaCount: 1
@@ -449,15 +422,13 @@ workload:
     name: sedai-smart-compactor
   kubeSpecController:
     name: sedai-kube-spec-controller
-
 # -------------------------------------------------------------------
 # Debug Logging
 # -------------------------------------------------------------------
 enableAgentDebugLogs:
-  enabled: false                                # Enables DEBUG logging on the agent
-  agentLogLevel: "DEBUG"                        # Logging level (only used if enabled is true)
-  loggingConfig: "classpath:log4j2-onprem.xml"  # Log4j2 config location (typically internal path)
-
+  enabled: false # Enables DEBUG logging on the agent
+  agentLogLevel: "DEBUG" # Logging level (only used if enabled is true)
+  loggingConfig: "classpath:log4j2-onprem.xml" # Log4j2 config location (typically internal path)
 # -------------------------------------------------------------------
 # Container Image Configuration
 # -------------------------------------------------------------------
@@ -465,35 +436,29 @@ image:
   smartAgent:
     name: sedai-agent
     repository: 751579645657.dkr.ecr.us-east-1.amazonaws.com/sedai/sedai-smart-agent
-    imageTag: v2.3.2-beta
-    imagePullPolicy: Always
-
-  smartagentEnroll:  
+    imageTag: 03eb48ded97e64f6e978500b7e19cdb142a5397b
+    imagePullPolicy: IfNotPresent
+  smartagentEnroll:
     name: sedai-enroll
     repository: sedai_io/sedai-smart-agent-enroll
     imageTag: v3.1.32
     imagePullPolicy: Always
-
   ksm:
     repository: sedai_io/prometheus/kube-state-metrics
     imageTag: v2.18.0
     imagePullPolicy: IfNotPresent
-
   reload:
     repository: sedai_io/prometheus/prometheus-config-reloader
     imageTag: v0.90.0
     imagePullPolicy: IfNotPresent
-
   prometheus:
     repository: sedai_io/prometheus/prometheus
     imageTag: v3.10.0
     imagePullPolicy: IfNotPresent
-
   sedaiPodInterceptor:
-    repository: sedai_io/sedai-kube-spec-controller
-    imageTag: v2.3.0
+    repository: 751579645657.dkr.ecr.us-east-1.amazonaws.com/sedai/sedai-kube-spec-controller
+    imageTag: 406487e414231e492c1767b4f35d686820dcdb70
     imagePullPolicy: IfNotPresent
-
   # Postgres store for the spec controller. runAsUser 999 in the StatefulSet is tied to this
   # Debian-based postgres variant; if the tag changes to an alpine variant, update the uid/gid.
   # Changing the major version wipes the store on upgrade (core re-pushes WISBs), and the
@@ -502,49 +467,40 @@ image:
     repository: sedai_io/postgres
     imageTag: "18.6"
     imagePullPolicy: IfNotPresent
-
   agentClient:
     name: sedai-agent-client
-    repository: "751579645657.dkr.ecr.us-east-1.amazonaws.com/sedai/sedai-agent-client"    
-    imageTag: "dev-latest"                         
+    repository: "751579645657.dkr.ecr.us-east-1.amazonaws.com/sedai/sedai-agent-client"
+    imageTag: "dev-latest"
     imagePullPolicy: Always
-
   metricsGateway:
     name: sedai-metrics-gateway
     repository: "751579645657.dkr.ecr.us-east-1.amazonaws.com/sedai/sedai-metrics-gateway"
     imageTag: "dev-latest"
     imagePullPolicy: Always
-
   nodeExporter:
     repository: sedai_io/prometheus/node-exporter
     imageTag: v1.10.2
     imagePullPolicy: IfNotPresent
-
   logForwarder:
     repository: sedai_io/sedai-kube-scheduler-log-forwader
     imageTag: v1.0.2
     imagePullPolicy: IfNotPresent
-
   beyla:
     repository: sedai_io/grafana/beyla
     imageTag: 3.6.0
     imagePullPolicy: IfNotPresent
-  
   dcgmExporter:
     repository: sedai_io/nvidia/dcgm-exporter
     imageTag: 4.5.2-4.8.1-distroless
     imagePullPolicy: IfNotPresent
-
   grafanaAlloy:
     repository: sedai_io/grafana/alloy
     imageTag: v1.14.1
     imagePullPolicy: IfNotPresent
-
   victoriaMetrics:
     repository: sedai_io/victoriametrics/victoria-metrics
     imageTag: v1.138.0-scratch
     imagePullPolicy: IfNotPresent
-
   vmalert:
     repository: sedai_io/victoriametrics/vmalert
     imageTag: v1.138.0-scratch
@@ -555,7 +511,7 @@ image:
   # minor's tag and picks the tag for new compactor window Jobs.
   scheduler:
     repository: sedai_io/sedai-kube-scheduler
-    imageTag: ""                    # Leave empty to auto-select via tagByK8sMinor; a set tag is pinned and Sedai never changes it
+    imageTag: "" # Leave empty to auto-select via tagByK8sMinor; a set tag is pinned and Sedai never changes it
     imagePullPolicy: IfNotPresent
     tagByK8sMinor:
       "26": "v1.26.15"
@@ -570,12 +526,11 @@ image:
       "35": "v1.35.8"
       "36": "v1.36.4"
       "37": "v1.37.3"
-
   # Exact minor, else N-1 like the scheduler, so a minor this chart doesn't list yet keeps the stack installed.
   # Tags per descheduler's own matrix: https://github.com/kubernetes-sigs/descheduler#compatibility-matrix
   compactor:
     repository: sedai_io/sedai-kube-descheduler
-    imageTag: ""                    # Leave empty to auto-select via tagByK8sMinor
+    imageTag: "" # Leave empty to auto-select via tagByK8sMinor
     imagePullPolicy: IfNotPresent
     tagByK8sMinor:
       "26": "v0.26.1"
@@ -590,14 +545,12 @@ image:
       "35": "v0.35.1"
       "36": "v0.36.0"
       "37": "v0.37.0"
-
 # -------------------------------------------------------------------
 # Docker Image Pull Secret
 # -------------------------------------------------------------------
 imagePullSecret:
   enabled: false
-  secretName : ""
-
+  secretName: ""
 # -------------------------------------------------------------------
 # Resource Requests and Limits (per container)
 # -------------------------------------------------------------------
@@ -614,7 +567,6 @@ resources:
     memory:
       requests: "3Gi"
       limits: "3Gi"
-
   prometheus:
     cpu:
       requests: "1500m"
@@ -622,8 +574,7 @@ resources:
     memory:
       requests: "4096Mi"
       limits: "4096Mi"
-    storage: "60Gi"                        # Persistent volume storage for Prometheus
-
+    storage: "60Gi" # Persistent volume storage for Prometheus
   # KSM memory grows with the number of objects it watches: about 60Mi at 600 pods, and about 300Mi on average
   # (770Mi peak) at 2.8k pods and 16k ReplicaSets. Requests fit a mid-sized cluster; the limits are ceilings for
   # large ones. When the VPA CRD is installed, sedaiKSM.vpa adjusts the requests and keeps these limits.
@@ -634,7 +585,6 @@ resources:
     memory:
       requests: "256Mi"
       limits: "2Gi"
-
   sedaiPodInterceptor:
     cpu:
       requests: "500m"
@@ -642,7 +592,6 @@ resources:
     memory:
       requests: "1024Mi"
       limits: "1024Mi"
-
   sedaiPodInterceptorDB:
     # Per shared-db-ha/postgres-devops-requirements.md: do NOT ship quarter-core limits —
     # admission-burst p95 collapses under CPU throttling at 250m. Requests small, limit a full core.
@@ -654,23 +603,20 @@ resources:
       limits: "512Mi"
     # PVC for the store StatefulSet. Data is ~100MB even at 10k workloads; 2Gi covers WAL + bloat.
     storage: "2Gi"
-
   agentClient:
     cpu:
-      requests: "100m"         
-      limits: "500m"            
+      requests: "100m"
+      limits: "500m"
     memory:
-      requests: "64Mi"          
-      limits: "256Mi"           
-
+      requests: "64Mi"
+      limits: "256Mi"
   metricsGateway:
     cpu:
-      requests: "50m"           
-      limits: "500m"           
+      requests: "50m"
+      limits: "500m"
     memory:
-      requests: "64Mi"          
-      limits: "128Mi"   
-
+      requests: "64Mi"
+      limits: "128Mi"
   sedaiBeyla:
     cpu:
       requests: "500m"
@@ -678,7 +624,6 @@ resources:
     memory:
       requests: "1024Mi"
       limits: "1024Mi"
-
   grafanaAlloy:
     cpu:
       requests: "200m"
@@ -686,7 +631,6 @@ resources:
     memory:
       requests: "2048Mi"
       limits: "2048Mi"
-
   # node-exporter is single-threaded (GOMAXPROCS=1) and light: about 1m CPU on average and 10-15Mi of process
   # memory (RSS) per node, 40Mi at most. Its working set also counts reclaimable kernel slab (dentries/inodes)
   # that grows with pod churn while it runs; the memory limit makes the kernel reclaim that instead of letting
@@ -698,7 +642,6 @@ resources:
     memory:
       requests: "32Mi"
       limits: "128Mi"
-
   victoriaMetrics:
     cpu:
       requests: "1000m"
@@ -706,8 +649,7 @@ resources:
     memory:
       requests: "4096Mi"
       limits: "4096Mi"
-    storage: "60Gi"                    # Persistent volume storage for Victoria Metrics
-
+    storage: "60Gi" # Persistent volume storage for Victoria Metrics
   vmalert:
     cpu:
       requests: "100m"
@@ -722,7 +664,6 @@ resources:
     limits:
       cpu: "1"
       memory: 1Gi
-
   compactor:
     requests:
       cpu: 200m
@@ -730,7 +671,6 @@ resources:
     limits:
       cpu: "1"
       memory: 1Gi
-
   # Small helper containers. They have requests only (no limits) by default. A container without requests gets
   # larger platform defaults on GKE Autopilot. Add a `limits` block to set limits, or set a key to null to render
   # the container without a resources block.
@@ -740,118 +680,104 @@ resources:
     requests:
       cpu: 50m
       memory: 256Mi
-
   # Prometheus config reloader sidecar (image.reload) of Sedai-managed Prometheus.
   reload:
     requests:
       cpu: 50m
       memory: 64Mi
-
   # Log forwarder sidecar (image.logForwarder) of the smart scheduler and the compactor.
   logForwarder:
     requests:
       cpu: 50m
       memory: 64Mi
-
 # -------------------------------------------------------------------
 # Smart Agent Configurations
 # -------------------------------------------------------------------
 kubernetes_master: "https://kubernetes.default.svc.cluster.local"
-
 # -------------------------------------------------------------------
 # Proxy Configuration (for egress access)
 # -------------------------------------------------------------------
 proxySettings:
-  enabled: false                    # Set to true if your cluster requires a proxy for outbound internet access
-  proxyHost:                        # Proxy server hostname (e.g., proxy.example.com)
-  proxyPort:                        # Proxy server port (e.g., 3128)
-  proxyUsername:                    # Optional proxy username
-  proxyPassword:                    # Optional proxy password
-
+  enabled: false # Set to true if your cluster requires a proxy for outbound internet access
+  proxyHost: # Proxy server hostname (e.g., proxy.example.com)
+  proxyPort: # Proxy server port (e.g., 3128)
+  proxyUsername: # Optional proxy username
+  proxyPassword: # Optional proxy password
 # -------------------------------------------------------------------
 # Sedai Integration Settings
 # -------------------------------------------------------------------
 sedaiIntegrationSettings:
-  nickName: ""                    # Nickname for the cluster (used in Sedai UI)
-  clusterName: ""                 # Unique name for your Kubernetes cluster
-  clusterProvider: "AWS"          # Cloud provider: AWS, AZURE, GCP, SELF_MANAGED
-  sedaiBaseUrl: ""                # Base URL of the Sedai platform (e.g., https://app.sedai.io)
-  rbacReadOnly: false             # Set true for enabling Datapilot Mode only.
-  sedaiApiToken: ""               # API token (use this OR provide a Kubernetes Secret)
-  sedaiApiTokenSecret: ""         # Name of the Kubernetes Secret that stores the token
-  sedaiApiTokenSecretKey: ""      # Key within the Secret that stores the token
-  forceCreate: true              # When an account with this name already exists on Sedai, import it and create the local Secret for it (used for reinstalls and legacy-method migrations)
-  recreateExistingSecret: false  # Force-refresh the enroll Secret even when it already exists locally. Rare; off by default to avoid unnecessary Sedai API calls on every sync/upgrade
-  enableDeRegisterJob: false      # Enable Sedai de-registration helm pre-delete hook
-  connectionType: ""              # WS or REST. Empty = agent default (WS). REST is required if your
-                                   # proxy setup only routes REST/HTTP traffic — the WS channel does
-                                   # not honor proxySettings (see WebSocketClientConfig.java).
+  nickName: "" # Nickname for the cluster (used in Sedai UI)
+  clusterName: "" # Unique name for your Kubernetes cluster
+  clusterProvider: "AWS" # Cloud provider: AWS, AZURE, GCP, SELF_MANAGED
+  sedaiBaseUrl: "" # Base URL of the Sedai platform (e.g., https://app.sedai.io)
+  rbacReadOnly: false # Set true for enabling Datapilot Mode only.
+  sedaiApiToken: "" # API token (use this OR provide a Kubernetes Secret)
+  sedaiApiTokenSecret: "" # Name of the Kubernetes Secret that stores the token
+  sedaiApiTokenSecretKey: "" # Key within the Secret that stores the token
+  forceCreate: true # When an account with this name already exists on Sedai, import it and create the local Secret for it (used for reinstalls and legacy-method migrations)
+  recreateExistingSecret: false # Force-refresh the enroll Secret even when it already exists locally. Rare; off by default to avoid unnecessary Sedai API calls on every sync/upgrade
+  enableDeRegisterJob: false # Enable Sedai de-registration helm pre-delete hook
+  connectionType: "" # WS or REST. Empty = agent default (WS). REST is required if your
+  # proxy setup only routes REST/HTTP traffic — the WS channel does
+  # not honor proxySettings (see WebSocketClientConfig.java).
   correctClusterName:
-    enabled: false                 # Detect (and log) a GKE clusterName mismatch on the already-onboarded account for this cluster
-    write: false                   # Actually apply the correction; requires enabled=true. Off by default — dry-run only
-
-
+    enabled: false # Detect (and log) a GKE clusterName mismatch on the already-onboarded account for this cluster
+    write: false # Actually apply the correction; requires enabled=true. Off by default — dry-run only
 # -------------------------------------------------------------------
 # External Monitoring Provider Configuration
 # -------------------------------------------------------------------
 monitoringProvider:
   sedaiManagedPrometheus:
-    enabled: false                    # DEPRECATED: Moved to sedaiVictoriaMetrics
-
+    enabled: false # DEPRECATED: Moved to sedaiVictoriaMetrics
   prometheus:
-    enabled: false                    # Use self-hosted Prometheus instead
-    serverUrl: "http://prometheus-server.prometheus.svc.cluster.local"  # URL of your Prometheus server
+    enabled: false # Use self-hosted Prometheus instead
+    serverUrl: "http://prometheus-server.prometheus.svc.cluster.local" # URL of your Prometheus server
     credentialsProvider: "FEDERATEDPROMETHEUS_NO_AUTH" # Authentication type (BASIC_AUTH, FEDERATEDPROMETHEUS_JWT, or NO_AUTH)
-    prometheusUsername:               # Username if using BASIC_AUTH
-    prometheusPassword:               # Password if using BASIC_AUTH
-    prometheusjwtToken:               # JWT token if using FEDERATEDPROMETHEUS_JWT
-
+    prometheusUsername: # Username if using BASIC_AUTH
+    prometheusPassword: # Password if using BASIC_AUTH
+    prometheusjwtToken: # JWT token if using FEDERATEDPROMETHEUS_JWT
   mimir:
-    enabled: false                    # Use self-hosted Prometheus instead
-    serverUrl: "http://mimir-nginx.mimir.svc.cluster.local/prometheus/"  # URL of your Mimir server
+    enabled: false # Use self-hosted Prometheus instead
+    serverUrl: "http://mimir-nginx.mimir.svc.cluster.local/prometheus/" # URL of your Mimir server
     credentialsProvider: "FEDERATEDPROMETHEUS_NO_AUTH" # Authentication type (BASIC_AUTH, FEDERATEDPROMETHEUS_JWT, or NO_AUTH)
-    mimirUsername:                    # Username if using BASIC_AUTH
-    mimirPassword:                    # Password if using BASIC_AUTH
-    mimirjwtToken:                    # JWT token if using FEDERATEDPROMETHEUS_JWT
-
+    mimirUsername: # Username if using BASIC_AUTH
+    mimirPassword: # Password if using BASIC_AUTH
+    mimirjwtToken: # JWT token if using FEDERATEDPROMETHEUS_JWT
   victoriaMetrics:
-    enabled: false                    # Use self-hosted Victoria Metrics instead
-    serverUrl: "http://victoria-metrics-server.victoria-metrics.svc.cluster.local:8428"  # URL of your Victoria Metrics server
+    enabled: false # Use self-hosted Victoria Metrics instead
+    serverUrl: "http://victoria-metrics-server.victoria-metrics.svc.cluster.local:8428" # URL of your Victoria Metrics server
     credentialsProvider: "FEDERATEDPROMETHEUS_NO_AUTH" # Authentication type (BASIC_AUTH, FEDERATEDPROMETHEUS_JWT, or NO_AUTH)
-    victoriaMetricsUsername:          # Username if using BASIC_AUTH
-    victoriaMetricsPassword:          # Password if using BASIC_AUTH
-    victoriaMetricsjwtToken:          # JWT token if using FEDERATEDPROMETHEUS_JWT
+    victoriaMetricsUsername: # Username if using BASIC_AUTH
+    victoriaMetricsPassword: # Password if using BASIC_AUTH
+    victoriaMetricsjwtToken: # JWT token if using FEDERATEDPROMETHEUS_JWT
   datadog:
-    enabled: false                    # Enable if using Datadog 
-    datadogEndpoint:                  # Datadog API endpoint
-    datadogEnvDimensions:             # Datadog environment dimensions (e.g., "env:production")
-    datadogApiKey:                    # Datadog API key
-    datadogApplicationKey:            # Datadog App key
-    datadogSecret:                    # Name of the Kubernetes Secret that stores the Datadog secret
-    datadogApplicationKeySecretKey:   # Key for the Datadog App key in the secret
-    datadogApiKeySecretKey:           # Key for the Datadog API key in the secret
-
+    enabled: false # Enable if using Datadog 
+    datadogEndpoint: # Datadog API endpoint
+    datadogEnvDimensions: # Datadog environment dimensions (e.g., "env:production")
+    datadogApiKey: # Datadog API key
+    datadogApplicationKey: # Datadog App key
+    datadogSecret: # Name of the Kubernetes Secret that stores the Datadog secret
+    datadogApplicationKeySecretKey: # Key for the Datadog App key in the secret
+    datadogApiKeySecretKey: # Key for the Datadog API key in the secret
   newrelic:
-    enabled: false                    # Enable if using NewRelic
-    newrelicApiKey:                   # NewRelic API Key
-    newrelicAccountId:                # NewRelic Account ID
-    newrelicApiServer:                # NewRelic API Server URL
-
+    enabled: false # Enable if using NewRelic
+    newrelicApiKey: # NewRelic API Key
+    newrelicAccountId: # NewRelic Account ID
+    newrelicApiServer: # NewRelic API Server URL
   gcpMonitoring:
-    enabled: false                    # Enable if using Google Cloud Monitoring, Require additional Settings in GCP Console
-    projectID:                        # GCP project ID where metrics will be sent
-    serviceAccountKeyJson:            # Service account key JSON (not recommended for production). Do not use this if gcpSecret and gcpServiceAccountKeySecretKey are provided.
-    gcpSecret:                        # Name of the Kubernetes Secret that stores the GCP service account key
-    gcpServiceAccountKeySecretKey:    # Key for the service account key JSON in the secret (default: "key.json")
-
+    enabled: false # Enable if using Google Cloud Monitoring, Require additional Settings in GCP Console
+    projectID: # GCP project ID where metrics will be sent
+    serviceAccountKeyJson: # Service account key JSON (not recommended for production). Do not use this if gcpSecret and gcpServiceAccountKeySecretKey are provided.
+    gcpSecret: # Name of the Kubernetes Secret that stores the GCP service account key
+    gcpServiceAccountKeySecretKey: # Key for the service account key JSON in the secret (default: "key.json")
   amp:
-    enabled: false                    # Enable this if you're using Amazon Managed Prometheus (AMP)
-    amp_query_endpoint:               # AMP query endpoint
-    amp_iam_role:                     # IAM role to access AMP
-    amp_iam_role_external_id:         # (Optional) External ID for the IAM role; leave blank if not used
-  
+    enabled: false # Enable this if you're using Amazon Managed Prometheus (AMP)
+    amp_query_endpoint: # AMP query endpoint
+    amp_iam_role: # IAM role to access AMP
+    amp_iam_role_external_id: # (Optional) External ID for the IAM role; leave blank if not used
   dynatrace:
-    enabled: false                    # Enable if using Dynatrace
-    dynatraceEnvironmentID:           # Dynatrace Environment ID
-    dynatraceApiToken:                # Dynatrace API Token
-    dynatracePlatformToken:           # Dynatrace Platform Token
+    enabled: false # Enable if using Dynatrace
+    dynatraceEnvironmentID: # Dynatrace Environment ID
+    dynatraceApiToken: # Dynatrace API Token
+    dynatracePlatformToken: # Dynatrace Platform Token

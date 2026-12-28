@@ -2,6 +2,9 @@ apiVersion: v2
 name: sedai-smart-agent
 description: Helm Chart for deploying Sedai Smart Agent
 type: application
-version: 2.3.2-beta.3
-appVersion: "2.3.2-beta.0"
-
+version: 2.4.0-alpha.1.1
+appVersion: "2.4.0-alpha.1.1"
+annotations:
+  sedai.io/smart-agent-sha: 03eb48ded97e64f6e978500b7e19cdb142a5397b
+  sedai.io/spec-controller-sha: 406487e414231e492c1767b4f35d686820dcdb70
+  sedai.io/dev-commit: 5fca54528cfaa86163cf76bade114de2e8c460e4

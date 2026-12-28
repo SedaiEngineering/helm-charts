@@ -16,6 +16,7 @@ concurrency:
 permissions:
   contents: write
   actions: read
+  id-token: write
 
 jobs:
   release:
@@ -43,6 +44,18 @@ jobs:
           private-key: ${{ secrets.CHART_BOT_PRIVATE_KEY }}
           repositories: sedai-smart-agent,sedai-kube-spec-controller
           permission-actions: read
+          permission-contents: read
+
+      - name: Setup AWS CLI
+        uses: unfor19/install-aws-cli-action@v1
+        with:
+          arch: amd64
+
+      - name: Configure AWS Credentials for private ECR
+        uses: aws-actions/configure-aws-credentials@v5.0.0
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
 
       # The App token is the only identity the alpha ruleset lets force-push.
       - uses: actions/checkout@v5
@@ -72,24 +85,50 @@ jobs:
           READ_TOKEN: ${{ steps.reader.outputs.token }}
         run: |
           set -euo pipefail
-          # Push runs only: a manual models_version run on dev pushes a different tag for the same commit.
+          if [ -z "$AGENT_REPO" ]; then echo "::error::Set the ALPHA_SMART_AGENT_REPOSITORY variable"; exit 1; fi
+          if [ -z "$SPEC_REPO" ]; then echo "::error::Set the ALPHA_SPEC_CONTROLLER_REPOSITORY variable"; exit 1; fi
+          # A successful run does not prove its image exists: an old one can be gone from ECR, and a
+          # models_version run pushes a different tag.
           newest_dev_build() {
-            curl -fsS -H "Authorization: Bearer $READ_TOKEN" -H 'Accept: application/vnd.github+json' \
-              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY_OWNER/$1/actions/workflows/$2/runs?branch=dev&event=push&status=success&per_page=1" \
-              | yq -p json '.workflow_runs[0].head_sha // ""'
+            local shas sha err
+            shas=$(curl -fsS -H "Authorization: Bearer $READ_TOKEN" -H 'Accept: application/vnd.github+json' \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY_OWNER/$1/actions/workflows/$2/runs?branch=dev&status=success&per_page=30" \
+              | yq -p json '.workflow_runs[].head_sha')
+            for sha in $shas; do
+              if err=$(aws ecr describe-images --registry-id "${3%%.*}" --repository-name "${3#*/}" \
+                --image-ids imageTag="$sha" 2>&1 >/dev/null); then
+                echo "$sha"
+                return 0
+              fi
+              if [[ "$err" != *ImageNotFoundException* ]]; then
+                echo "::error::Could not look up $1 image $sha in ECR: ${err//$'\n'/ }" >&2
+                return 1
+              fi
+            done
+            echo "::error::No successful $1 build on dev has an image in ECR" >&2
+            return 1
           }
-          AGENT_SHA=$(newest_dev_build sedai-smart-agent sedai-smart-agent-alpha.yml)
-          SPEC_SHA=$(newest_dev_build sedai-kube-spec-controller sedai-kube-spec-controller-alpha.yaml)
+          AGENT_SHA=$(newest_dev_build sedai-smart-agent sedai-smart-agent-alpha.yml "$AGENT_REPO")
+          SPEC_SHA=$(newest_dev_build sedai-kube-spec-controller sedai-kube-spec-controller-alpha.yaml "$SPEC_REPO")
           DEV_COMMIT=$(git rev-parse HEAD)
-          if [ -n "$AGENT_SHA" ] && [ -z "$AGENT_REPO" ]; then echo "::error::Set the ALPHA_SMART_AGENT_REPOSITORY variable"; exit 1; fi
-          if [ -n "$SPEC_SHA" ] && [ -z "$SPEC_REPO" ]; then echo "::error::Set the ALPHA_SPEC_CONTROLLER_REPOSITORY variable"; exit 1; fi
           { echo "AGENT_SHA=$AGENT_SHA"; echo "SPEC_SHA=$SPEC_SHA"; echo "DEV_COMMIT=$DEV_COMMIT"; } >> "$GITHUB_ENV"
 
           alpha() { git show origin/alpha:$CHART_DIR/Chart.yaml 2>/dev/null | yq "$1" || true; }
           was() { alpha ".annotations.\"sedai.io/$1\" // \"\""; }
           PUBLISHED=$(alpha '.version')
-          if [ -z "$AGENT_SHA" ] && [ -n "$(was smart-agent-sha)" ]; then echo "::error::No successful smart-agent dev build found, but alpha already has one"; exit 1; fi
-          if [ -z "$SPEC_SHA" ] && [ -n "$(was spec-controller-sha)" ]; then echo "::error::No successful spec-controller dev build found, but alpha already has one"; exit 1; fi
+          # GitHub can drop recent runs from its history, which would make an older build look newest.
+          refuse_older() {
+            local status
+            if [ -z "$2" ] || [ "$2" = "$3" ]; then return 0; fi
+            status=$(curl -fsS -H "Authorization: Bearer $READ_TOKEN" -H 'Accept: application/vnd.github+json' \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY_OWNER/$1/compare/$2...$3" | yq -p json '.status')
+            if [ "$status" != ahead ]; then
+              echo "::error::$1 build $3 is not newer than $2, which alpha already has (compare: $status)"
+              return 1
+            fi
+          }
+          refuse_older sedai-smart-agent "$(was smart-agent-sha)" "$AGENT_SHA"
+          refuse_older sedai-kube-spec-controller "$(was spec-controller-sha)" "$SPEC_SHA"
           # The index is written last, so it catches a run that failed anywhere after pushing alpha.
           # Not grep -q: its early exit can fail git show under pipefail and republish on every run.
           if [ "$(was dev-commit)" = "$DEV_COMMIT" ] && [ "$(was smart-agent-sha)" = "$AGENT_SHA" ] && [ "$(was spec-controller-sha)" = "$SPEC_SHA" ] \
@@ -112,16 +151,8 @@ jobs:
         run: |
           set -euo pipefail
           V=$CHART_DIR/values.yaml
-          if [ -n "$AGENT_SHA" ]; then
-            yq -i ".image.smartAgent.repository = \"$AGENT_REPO\" | .image.smartAgent.imageTag = \"$AGENT_SHA\" | .image.smartAgent.imagePullPolicy = \"IfNotPresent\"" $V
-          else
-            echo "::warning::No successful smart-agent alpha build on dev yet; keeping the dev chart's image"
-          fi
-          if [ -n "$SPEC_SHA" ]; then
-            yq -i ".image.sedaiPodInterceptor.repository = \"$SPEC_REPO\" | .image.sedaiPodInterceptor.imageTag = \"$SPEC_SHA\"" $V
-          else
-            echo "::warning::No successful spec-controller alpha build on dev yet; keeping the dev chart's image"
-          fi
+          yq -i ".image.smartAgent.repository = \"$AGENT_REPO\" | .image.smartAgent.imageTag = \"$AGENT_SHA\" | .image.smartAgent.imagePullPolicy = \"IfNotPresent\"" $V
+          yq -i ".image.sedaiPodInterceptor.repository = \"$SPEC_REPO\" | .image.sedaiPodInterceptor.imageTag = \"$SPEC_SHA\"" $V
 
       # Next minor of dev, so 2.x-alpha sorts above the current 2.(x-1)-beta line and never collides with it.
       # The run attempt keeps a re-run from re-cutting a version an earlier attempt may have released.

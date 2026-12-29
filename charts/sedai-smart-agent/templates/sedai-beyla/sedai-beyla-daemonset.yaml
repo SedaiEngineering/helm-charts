@@ -25,28 +25,23 @@ spec:
   template:
     metadata:
       annotations:
-        prometheus.io/path: /metrics
-        prometheus.io/port: "{{ .Values.sedaiBeyla.port }}"
-        prometheus.io/scrape: "true"
+        {{- /* One annotations block: a second one would replace the scrape annotations. These win over globalAnnotations. */}}
+        {{- $scrape := dict "prometheus.io/path" "/metrics" "prometheus.io/port" (toString .Values.sedaiBeyla.port) "prometheus.io/scrape" "true" }}
+        {{- toYaml (merge $scrape (.Values.globalAnnotations | default dict)) | nindent 8 }}
       labels:
         app.kubernetes.io/name: "{{ .Values.workload.beyla.name }}"
         {{- with .Values.globalLabels }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
-      {{- with .Values.globalAnnotations }}
-      annotations:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
     spec:
       serviceAccountName: "{{ .Values.workload.beyla.name }}"
       hostPID: true
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
 
-      {{- with .Values.sedaiBeyla.nodeSelector }}
+      {{- /* Beyla is Linux-only (eBPF), so keep it off Windows nodes by default. */}}
       nodeSelector:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
+        {{- toYaml (merge (dict) (.Values.sedaiBeyla.nodeSelector | default dict) (dict "kubernetes.io/os" "linux")) | nindent 8 }}
 
       {{- if or .Values.globalTolerations .Values.sedaiBeyla.tolerations }}
       tolerations:
